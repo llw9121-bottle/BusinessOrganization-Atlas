@@ -8,7 +8,8 @@
     "scripts": {
         "start": "node scripts/serve.mjs",
         "audit": "node scripts/audit.mjs",
-        "test:bridge": "node scripts/bridge-browser.mjs"
+        "test:bridge": "node scripts/bridge-browser.mjs",
+        "test:chapters": "node scripts/chapters-browser.mjs"
     },
     "engines": {
         "node": ">=18"

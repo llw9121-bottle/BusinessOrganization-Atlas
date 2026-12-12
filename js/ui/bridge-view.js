@@ -10,7 +10,7 @@ import { OrganizationModelRenderer } from "./organization-model-renderer.js";
 
 const bridgeGroupOrder = ["customer", "value", "economics", "boundary"];
 const bridgeMatchForms = ["personal", "programmed", "professional", "project", "divisional", "community"];
-const groupLabels = { customer: "Who do you serve?", value: "What must you excel at?", economics: "How is the work funded?", boundary: "Where does the work happen?" };
+export const groupLabels = { customer: "Who do you serve?", value: "What must you excel at?", economics: "How is the work funded?", boundary: "Where does the work happen?" };
 let currentResult = null;
 let savedScenario = null;
 let previousScenario = null;
@@ -426,6 +426,10 @@ export function applyBridgeSelection(selection) {
     setScenario(selection);
 }
 
+export function editBridgeChoice(group, value) {
+    setScenario({ ...bridgeSelection, [group]: value }, true);
+}
+
 export function initBridgeView() {
     const picker = document.getElementById("scenario-preset-select");
     for (const [key, preset] of Object.entries(bridgePresets)) {
@@ -465,7 +469,7 @@ export function initBridgeView() {
         value.setAttribute("data-no-translate", "");
         field.before(value);
         field.addEventListener("change", () => {
-            setScenario({ ...bridgeSelection, [field.dataset.bridgeGroup]: field.value }, true);
+            editBridgeChoice(field.dataset.bridgeGroup, field.value);
         });
     });
     document.querySelectorAll("[data-bridge-preset]").forEach((button) => {

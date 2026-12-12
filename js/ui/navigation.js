@@ -31,6 +31,12 @@ export function closeNavigation(returnFocus = false) {
     }
 }
 
+export function openChapter(viewName, target) {
+    showView(viewName);
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'center', behavior: 'instant' });
+}
+
 export function showView(viewName, updateHash = true, keepNavigationOpen = false) {
     navButtons.forEach((button) => {
         const active = button.dataset.view === viewName;

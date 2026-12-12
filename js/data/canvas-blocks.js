@@ -1,5 +1,6 @@
 export const canvasBlocks = {
   segments: {
+    suggestion: ["customer", "segmented"],
     number: "01",
     title: "Customer segments",
     zone: "Customer",
@@ -9,6 +10,7 @@ export const canvasBlocks = {
     warning: "A segment is not simply a demographic category. It matters when it requires a distinct offer, relationship, channel, or economic logic."
   },
   relationships: {
+    suggestion: ["value", "identity_community"],
     number: "03",
     title: "Customer relationships",
     zone: "Customer",
@@ -18,6 +20,7 @@ export const canvasBlocks = {
     warning: "A promised relationship that the operating model cannot sustain becomes a hidden cost and a source of customer distrust."
   },
   channels: {
+    suggestion: ["boundary", "mixed"],
     number: "04",
     title: "Channels",
     zone: "Customer",
@@ -27,6 +30,7 @@ export const canvasBlocks = {
     warning: "Channel convenience can obscure who actually owns the customer relationship and which organization learns from customer insight."
   },
   value: {
+    suggestion: ["value", "novelty"],
     number: "02",
     title: "Value propositions",
     zone: "Offer",
@@ -36,6 +40,7 @@ export const canvasBlocks = {
     warning: "A value proposition that sounds distinctive may still rely on an operating model the organization cannot support."
   },
   resources: {
+    suggestion: ["value", "expertise"],
     number: "06",
     title: "Key resources",
     zone: "Infrastructure",
@@ -45,6 +50,7 @@ export const canvasBlocks = {
     warning: "Owning a resource is not automatically strategic. The important question is whether it creates an advantage the model depends on."
   },
   activities: {
+    suggestion: ["value", "price_reliability"],
     number: "07",
     title: "Key activities",
     zone: "Infrastructure",
@@ -54,6 +60,7 @@ export const canvasBlocks = {
     warning: "A model can promise innovation while rewarding only repeatable activity. The metrics will eventually reveal the real priority."
   },
   partners: {
+    suggestion: ["boundary", "networked"],
     number: "08",
     title: "Key partners",
     zone: "Infrastructure",
@@ -63,6 +70,7 @@ export const canvasBlocks = {
     warning: "Outsourcing an activity also outsources part of the organization’s learning. The boundary decision is therefore a design decision."
   },
   cost: {
+    suggestion: ["value", "price_reliability"],
     number: "09",
     title: "Cost structure",
     zone: "Financial viability",
@@ -72,6 +80,7 @@ export const canvasBlocks = {
     warning: "Cost cutting can improve a local metric while destroying the capability the value proposition depends on."
   },
   revenue: {
+    suggestion: ["economics", "recurring"],
     number: "05",
     title: "Revenue streams",
     zone: "Financial viability",

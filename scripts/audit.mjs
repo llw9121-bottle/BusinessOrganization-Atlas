@@ -383,6 +383,8 @@ for (const [patternKey, pattern] of Object.entries(businessModelPatterns)) {
 assert.ok(Object.keys(stages).length > 0, "Expected at least one life-cycle stage.");
 assert.ok(Object.keys(routes).length > 0, "Expected at least one transition route.");
 for (const [blockKey, block] of Object.entries(canvasBlocks)) {
+    const [group, option] = block.suggestion;
+    assert.ok(bridgeGroups[group]?.options[option], `Unknown Canvas suggestion: ${blockKey}`);
     assert.ok(block.zone && block.number, `Canvas block ${blockKey} is missing zone metadata.`);
 }
 assert.ok(Object.keys(designEpicenters).length > 0, "Expected at least one design epicenter.");

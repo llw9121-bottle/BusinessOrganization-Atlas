@@ -1,6 +1,8 @@
 // English source, followed by Chinese, Japanese, Korean, Spanish, and French.
 // Keeping the new learning vocabulary together makes coverage review explicit.
 const rows = [
+    ["One hypothesis · other choices stay the same", "推演假设 · 其余三项保持不变", "仮説 · 他の選択はそのまま", "가설 · 다른 선택은 유지", "Hipótesis · se mantienen las demás opciones", "Hypothèse · les autres choix restent inchangés"],
+    ["Apply this choice in Bridge →", "将此选项用于推演 →", "この選択を推論に反映 →", "이 선택을 시뮬레이션에 적용 →", "Aplicar esta opción en el simulador →", "Appliquer ce choix à la simulation →"],
     ["Reporting lines", "汇报关系", "報告経路", "보고 체계", "Líneas jerárquicas", "Liens hiérarchiques"],
     ["Keep the reporting lines for now. Test the new operating rules first.", "暂时保留原有汇报关系，先试行新的协作规则。", "報告経路は当面維持し、まず新しい運用ルールを試します。", "보고 체계는 유지하고 새 운영 규칙을 먼저 시험하세요.", "Mantén por ahora las líneas jerárquicas. Prueba primero las nuevas reglas de trabajo.", "Conservez pour l’instant les liens hiérarchiques. Testez d’abord les nouvelles règles de travail."],
     ["Try the new customer path with five customers. Count exceptions and compare waiting times.", "请五位客户试走新流程，记录例外次数，对比等待时间。", "顧客5人に新しい手順を試してもらい、例外の件数と待ち時間を比較します。", "고객 다섯 명에게 새 절차를 적용하고 예외 건수와 대기 시간을 비교하세요.", "Prueba el nuevo recorrido con cinco clientes. Cuenta las excepciones y compara los tiempos de espera.", "Testez le nouveau parcours avec cinq clients. Comptez les exceptions et comparez les délais d’attente."],

@@ -1,14 +1,29 @@
 import { canvasBlocks } from "../data/canvas-blocks.js";
+import { bridgeGroups } from "../data/bridge.js";
+import { groupLabels, editBridgeChoice } from "./bridge-view.js";
+import { openChapter } from "./navigation.js";
 import { canvasConnections, searchExample } from "../data/learning.js";
 import { escapeHtml } from "../core/html.js";
 import { applyStaticTranslations, t } from "../i18n/i18n.js";
 
 let activeCanvasBlock = "value";
 let exampleActive = false;
+const choice = document.getElementById('canvas-choice');
+
+function renderReason() {
+    const [group] = canvasBlocks[activeCanvasBlock].suggestion;
+    document.getElementById('canvas-reason').textContent = t(bridgeGroups[group].options[choice.value].insight);
+}
 
 function updateCanvasBlock(blockKey) {
-    activeCanvasBlock = blockKey;
     const block = canvasBlocks[blockKey];
+    const [group, suggestion] = block.suggestion;
+    const draft = blockKey === activeCanvasBlock && choice.value || suggestion;
+    activeCanvasBlock = blockKey;
+    document.getElementById('canvas-question-label').textContent = t(groupLabels[group]);
+    choice.replaceChildren(...Object.entries(bridgeGroups[group].options).map(([key, option]) => new Option(t(option.label), key)));
+    choice.value = draft;
+    renderReason();
     const zoneKeys = {
         "Customer": "customer",
         "Offer": "offer",
@@ -47,6 +62,12 @@ export function setCanvasExample(active) {
 }
 
 export function initCanvasView() {
+    choice.addEventListener('change', renderReason);
+    document.getElementById('canvas-apply').addEventListener('click', () => {
+        const [group] = canvasBlocks[activeCanvasBlock].suggestion;
+        editBridgeChoice(group, choice.value);
+        openChapter('bridge', document.querySelector(`[data-bridge-group="${group}"]`));
+    });
     document.getElementById("canvas-connection-links").addEventListener("click", (event) => {
         const button = event.target.closest("[data-connected-block]");
         if (button) {

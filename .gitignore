@@ -1,5 +1,7 @@
 node_modules/
 .playwright-mcp/
+/playwright-report/
+/test-results/
 *.log
 .env
 .env.*
@@ -9,3 +11,8 @@ Thumbs.db
 # Impeccable tooling: keep design.json + surface briefs, drop transient review artifacts.
 .impeccable/review/
 .impeccable/hook.cache.json
+/.impeccable/detector-*.json
+
+# Local working copies from the Chinese copy review.
+/docs/zh-copy-index.md
+/docs/zh-copy-review.md

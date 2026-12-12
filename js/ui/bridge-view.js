@@ -164,19 +164,16 @@ function renderModel(formKey) {
             caption: document.getElementById("bridge-diagram-reading")
         });
     }
-    const model = modelRenderer;
     const modelData = organizationModels[formKey];
-    model.render(formKey, {
+    modelRenderer.render(formKey, {
         label: t(form.name),
+        canvasLabel: `${t("Interactive organization model")}: ${t(form.name)}`,
         diagramKey: form.diagram,
         roles: modelData.roles.map((role) => t(role)),
         description: modelData.descriptions.map((description) => t(description)),
         caption: t(formLearning[formKey].diagram),
         fallbackCaption: t("2D fallback view")
     });
-    if (model.isFallback) {
-        document.getElementById("bridge-diagram-reading").textContent = `${t(formLearning[formKey].diagram)} ${t("2D fallback view")}`;
-    }
 }
 
 function renderInspection() {

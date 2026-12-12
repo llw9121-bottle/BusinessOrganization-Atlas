@@ -65,7 +65,7 @@ export class OrganizationModelRenderer {
             this.viewport.replaceChildren(this.renderer.domElement);
             this.renderer.domElement.className = "model-canvas";
             this.renderer.domElement.setAttribute("role", "img");
-            this.renderer.domElement.setAttribute("aria-label", "Interactive organization model");
+            this.renderer.domElement.dataset.noTranslate = "";
 
             const ambient = new THREE.HemisphereLight(0xffffff, 0xdbe0e6, 2.2);
             const key = new THREE.DirectionalLight(0xffffff, 2.8);
@@ -106,10 +106,7 @@ export class OrganizationModelRenderer {
             button.addEventListener("click", () => {
                 const next = Number(button.dataset.roleIndex);
                 this.activeRole = this.activeRole === next ? null : next;
-                this.roles.querySelectorAll("[data-role-index]").forEach((roleButton) => {
-                    roleButton.setAttribute("aria-pressed", String(this.activeRole === Number(roleButton.dataset.roleIndex)));
-                });
-                this.nodeMeshes.forEach((mesh) => setMaterialState(mesh, this.activeRole));
+                this.updateRole();
             });
         });
         this.viewport.addEventListener("pointerdown", (event) => {
@@ -179,40 +176,46 @@ export class OrganizationModelRenderer {
         this.nodeMeshes = [];
     }
 
-    renderFallback(modelKey, label, diagramKey, caption, fallbackCaption, roles, description) {
+    updateRole() {
+        const { roles, description, caption, fallbackCaption } = this.content;
+        this.roles.querySelectorAll("[data-role-index]").forEach((button) => {
+            const index = Number(button.dataset.roleIndex);
+            button.dataset.noTranslate = "";
+            button.textContent = roles[index];
+            button.setAttribute("aria-pressed", String(index === this.activeRole));
+            button.setAttribute("aria-controls", this.caption.id);
+        });
+        const text = this.activeRole === null ? caption : `${roles[this.activeRole]}: ${description[this.activeRole]}`;
+        this.caption.textContent = this.isFallback ? `${text} · ${fallbackCaption}` : text;
+        this.nodeMeshes.forEach((mesh) => setMaterialState(mesh, this.activeRole));
+    }
+
+    renderFallback() {
+        const { label, diagramKey } = this.content;
         this.viewport.classList.add("is-fallback");
         this.viewport.replaceChildren();
         this.viewport.insertAdjacentHTML("afterbegin", structureSvg(diagramKey, label));
         this.tools.hidden = true;
-        this.roles.hidden = true;
-        this.roles.querySelectorAll("[data-role-index]").forEach((button, index) => {
-            button.textContent = roles[index] || "";
-            button.setAttribute("aria-label", `${button.textContent}: ${description[index] || ""}`);
-        });
-        this.caption.textContent = `${caption} ${fallbackCaption}`;
-        this.caption.dataset.noTranslate = "";
-        this.modelKey = modelKey;
+        this.updateRole();
     }
 
-    render(modelKey, { label, diagramKey, roles, description, caption, fallbackCaption }) {
+    render(modelKey, content) {
         if (!organizationModels[modelKey]) return;
+        const changed = this.modelKey !== modelKey;
+        this.content = content;
+        this.modelKey = modelKey;
+        if (changed) this.activeRole = null;
+        this.roles.hidden = false;
         if (this.isFallback || !this.renderer) {
-            this.renderFallback(modelKey, label, diagramKey, caption, fallbackCaption, roles, description);
+            this.renderFallback();
             return;
         }
+        this.renderer.domElement.setAttribute("aria-label", content.canvasLabel);
+        if (!changed && this.nodeMeshes.length) return this.updateRole();
         const model = organizationModels[modelKey];
         this.viewport.classList.remove("is-fallback");
         this.clearModel();
-        this.modelKey = modelKey;
-        this.activeRole = null;
         this.resetView();
-        this.roles.hidden = false;
-        this.roles.querySelectorAll("[data-role-index]").forEach((button, index) => {
-            button.textContent = roles[index] || model.roles[index];
-            button.setAttribute("aria-label", `${button.textContent}: ${description[index] || model.descriptions[index]}`);
-            button.setAttribute("aria-pressed", "false");
-        });
-        this.caption.textContent = caption || model.descriptions[0];
         const nodeMaterials = ROLE_COLORS.map((color) => new THREE.MeshStandardMaterial({
             color,
             roughness: .58,
@@ -237,6 +240,7 @@ export class OrganizationModelRenderer {
             this.modelGroup.add(mesh);
         });
         this.applyRotation();
+        this.updateRole();
     }
 
     animate() {

@@ -238,6 +238,35 @@ const { formLearning, canvasConnections, searchExample, lessonNotes } = await im
 const formKeys = Object.keys(forms);
 assert.deepEqual(Object.keys(formLearning), formKeys, "Every form needs a plain-language explanation and diagram caption.");
 const learningSources = [];
+const { organizationModels, unitRole } = await import(dataUrl("organization-models.js"));
+assert.deepEqual(Object.keys(organizationModels).sort(), formKeys.filter(key => key !== "political").sort());
+for (const [key, model] of Object.entries(organizationModels)) {
+    const { roles, descriptions, positions, sizes, edges } = model;
+    assert.equal(roles.length, 3, key);
+    assert.equal(descriptions.length, roles.length, key);
+    assert.equal(sizes.length, roles.length, key);
+    assert.equal(new Set(positions.map(point => point.join())).size, positions.length, key);
+    for (const point of [...positions, ...sizes]) {
+        assert.ok(point.length === 3 && point.every(Number.isFinite), `Invalid coordinates: ${key}`);
+    }
+    assert.ok(sizes.flat().every(value => value > 0), key);
+    const connected = new Set([0]);
+    for (const edge of edges) {
+        assert.ok(edge.length === 2 && edge[0] !== edge[1] && edge.every(i => Number.isInteger(i) && positions[i]), `Invalid edge: ${key} ${edge}`);
+    }
+    for (const node of connected) {
+        for (const [a, b] of edges) {
+            if (a === node) connected.add(b);
+            if (b === node) connected.add(a);
+        }
+    }
+    assert.equal(connected.size, positions.length, `Disconnected model: ${key}`);
+    assert.deepEqual(positions.map((_, i) => unitRole(i)), [0, 1, 1, 1, ...Array(positions.length - 4).fill(2)], key);
+    learningSources.push(...roles, ...descriptions);
+}
+learningSources.push("View controls", "Team roles", "Rotate model", "Zoom in", "Zoom out", "Reset view",
+    "Interactive organization model", "Organizational forms", "2D fallback view", "Case interpretation",
+    "Rule scores · sum of four choices", ...Object.values(bridgePresets).map(preset => preset.rationale).filter(Boolean));
 for (const learning of Object.values(formLearning)) {
     assert.ok(learning.plain && learning.diagram, "Form learning text must be present.");
     learningSources.push(learning.plain, learning.diagram);

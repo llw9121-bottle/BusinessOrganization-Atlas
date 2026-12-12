@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { forms } from "../js/data/forms.js";
+import { organizationModels } from "../js/data/organization-models.js";
+import { setLanguageCode, t } from "../js/i18n/i18n.js";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const url = `http://127.0.0.1:${process.env.PORT || 8765}/`;
@@ -48,9 +50,42 @@ async function checkScores(page) {
     assert.equal(await page.inputValue("#scenario-preset-select"), "multi_sided");
 }
 
+async function checkRoles(page) {
+    const role = page.locator('[data-role-index="0"]');
+    const caption = page.locator("#bridge-diagram-reading");
+    const original = await caption.textContent();
+    await role.press("Enter");
+    assert.equal(await role.getAttribute("aria-pressed"), "true");
+    assert.ok((await caption.textContent()).includes(organizationModels.programmed.descriptions[0]));
+    await role.press("Space");
+    assert.equal(await caption.textContent(), original);
+    await page.click('[data-model-view="adjacent"]');
+    await role.press("Enter");
+    for (const locale of ["zh", "ja", "ko", "es", "fr", "en"]) {
+        setLanguageCode(locale);
+        await page.selectOption("#language-select", locale);
+        const model = organizationModels.divisional;
+        assert.equal(await role.textContent(), t(model.roles[0]));
+        assert.equal(await role.getAttribute("aria-pressed"), "true");
+        assert.ok((await caption.textContent()).includes(t(model.descriptions[0])));
+        assert.equal(await page.locator("#model-roles").getAttribute("aria-label"), t("Team roles"));
+        assert.equal(await page.locator("#model-tools").getAttribute("aria-label"), t("View controls"));
+        for (const [id, label] of Object.entries({rotate: "Rotate model", in: "Zoom in", out: "Zoom out", reset: "Reset view"})) {
+            const button = page.locator(`#model-${id}`);
+            assert.equal(await button.getAttribute("aria-label"), t(label));
+            assert.equal(await button.getAttribute("title"), t(label));
+        }
+        assert.equal(await page.locator("#bridge-diagram canvas").getAttribute("aria-label"), `${t("Interactive organization model")}: ${t(forms.divisional.name)}`);
+    }
+    await page.click('[data-model-view="primary"]');
+    assert.equal(await role.getAttribute("aria-pressed"), "false");
+    assert.equal(await caption.textContent(), original);
+}
+
 try {
     const desktop = await openBridge();
     await checkScores(desktop);
+    await checkRoles(desktop);
     assert.deepEqual(errors, []);
     console.log("Bridge browser checks passed.");
 } finally {

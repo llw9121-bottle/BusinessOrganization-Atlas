@@ -9,8 +9,8 @@ export const organizationModels = {
         roles: ["Chief", "Coordinators", "Operating teams"],
         descriptions: [
             "The chief keeps the whole system in view and makes the decisive calls.",
-            "Coordinators carry context between the chief and the work.",
-            "Operating teams act quickly with limited formal procedure."
+            "Coordinators arrange daily work and refer major changes to the chief.",
+            "Operating teams choose how to carry out the chief’s priorities."
         ],
         positions: [
             [0, 3.55, 0],
@@ -26,7 +26,7 @@ export const organizationModels = {
         descriptions: [
             "Leaders set common standards and targets.",
             "Managers turn standards into routines and resolve exceptions.",
-            "Operating teams follow a repeatable process and report results."
+            "Operating teams follow the process and refer exceptions to managers."
         ],
         positions: [
             [0, 3.8, -1.3],
@@ -39,8 +39,8 @@ export const organizationModels = {
     project: {
         roles: ["Project lead", "Team leads", "Specialists"],
         descriptions: [
-            "The project lead connects teams without controlling every decision.",
-            "Team leads coordinate dependencies directly with one another.",
+            "The project lead sets priorities across teams and leaves methods to specialists.",
+            "Team leads agree on handoffs and adjust their teams’ schedules.",
             "Specialists work across teams and decide how to solve new problems."
         ],
         positions: [
@@ -56,8 +56,8 @@ export const organizationModels = {
     professional: {
         roles: ["Practice lead", "Peers", "Specialists"],
         descriptions: [
-            "The practice lead protects standards and connects the professional community.",
-            "Peers coordinate through shared training, review, and external standards.",
+            "The practice lead sets quality standards but leaves individual cases to specialists.",
+            "Peers review work against shared standards and recommend corrections.",
             "Specialists own the judgment needed in each client situation."
         ],
         positions: [
@@ -87,9 +87,9 @@ export const organizationModels = {
     community: {
         roles: ["Stewards", "Circles", "Contributors"],
         descriptions: [
-            "Stewards protect the shared purpose without owning every decision.",
-            "Circles translate the mission into local norms and mutual support.",
-            "Contributors bring energy, knowledge, and care to the shared work."
+            "Stewards protect the shared purpose and leave local decisions to circles.",
+            "Circles agree on local rules and divide work among members.",
+            "Contributors choose tasks and methods within the agreed rules."
         ],
         positions: [
             [0, 2.45, 0],

@@ -76,6 +76,38 @@ async function checkScores(page) {
     await page.click("#bridge-reset");
 }
 
+async function checkNodes(page) {
+    const canvas = page.locator('.model-canvas');
+    const picker = page.locator('#model-unit');
+    const caption = page.locator('#bridge-diagram-reading');
+    const role = page.locator('[data-role-index="1"]');
+    await canvas.hover(); // Center manager in the programmed model.
+    assert.match(await caption.textContent(), /Managers 2/);
+    assert.equal(await picker.inputValue(), '');
+    await canvas.click();
+    await page.mouse.move(0, 0);
+    assert.equal(await picker.inputValue(), '2');
+    assert.equal(await role.getAttribute('aria-pressed'), 'true');
+    assert.match(await caption.textContent(), /Reports to.*Leadership/);
+    assert.match(await caption.textContent(), /Works with.*Operating teams/);
+    await picker.press('End');
+    assert.equal(await picker.inputValue(), '12');
+    assert.match(await caption.textContent(), /Managers 3/);
+    await picker.press('Home');
+    assert.equal(await caption.textContent(), 'The boxes are roles or units; the branches show a chain of authority.');
+    await page.click('[data-model-view="adjacent"]');
+    await picker.selectOption('0');
+    for (const locale of ['zh', 'ja', 'ko', 'es', 'fr', 'en']) {
+        setLanguageCode(locale);
+        await page.selectOption('#language-select', locale);
+        assert.equal(await picker.inputValue(), '0');
+        assert.ok((await caption.textContent()).includes(t(organizationModels.divisional.risks[0])));
+        assert.ok((await caption.textContent()).includes(t('Headquarters')));
+    }
+    await page.click('[data-model-view="primary"]');
+    assert.equal(await picker.inputValue(), '');
+}
+
 async function checkRoles(page) {
     const role = page.locator('[data-role-index="0"]');
     const caption = page.locator("#bridge-diagram-reading");
@@ -149,6 +181,10 @@ async function checkMobile() {
     assert.ok(await page.locator("#model-tools button").evaluateAll(items => items.every(b => b.offsetWidth >= 44 && b.offsetHeight >= 44)));
     const original = await modelPixels(page);
     assert.ok(original.colored > 1000 && !original.clipped);
+    await canvas.tap();
+    assert.equal(await page.inputValue('#model-unit'), '2');
+    await canvas.tap();
+    assert.equal(await page.inputValue('#model-unit'), '');
     const client = await page.context().newCDPSession(page);
     const touch = (type, ...points) => client.send("Input.dispatchTouchEvent", {
         type, touchPoints: points.map(([x,y], id) => ({id, x: box.x + box.width / 2 + x, y: box.y + box.height / 2 + y}))
@@ -158,6 +194,7 @@ async function checkMobile() {
     await touch("touchMove", [0, 0]);
     await touch("touchMove", [50, 0]);
     await touch("touchEnd");
+    assert.equal(await page.inputValue('#model-unit'), '');
     assert.notEqual((await modelPixels(page)).colored, original.colored, "Horizontal drag did not rotate");
     await page.tap("#model-reset");
     await touch("touchStart", [-50, 0], [50, 0]);
@@ -239,6 +276,11 @@ async function checkFallback(mode) {
     const caption = await page.textContent("#bridge-diagram-reading");
     assert.ok(caption.includes(organizationModels.divisional.descriptions[1]), mode);
     assert.match(caption, /2D fallback view/);
+    await svg.locator('[data-unit="0"]').click();
+    assert.equal(await page.inputValue('#model-unit'), '0');
+    assert.match(await page.textContent('#bridge-diagram-reading'), /Headquarters.*Management risk/);
+    await page.selectOption('#model-unit', '4');
+    assert.match(await page.textContent('#bridge-diagram-reading'), /Division heads 1/);
     await page.close();
 }
 
@@ -246,6 +288,7 @@ try {
     const desktop = await openBridge();
     const initial = await modelPixels(desktop);
     assert.ok(initial.colored > 1000 && !initial.clipped, "Desktop model missing or clipped");
+    await checkNodes(desktop);
     await checkMobile();
     await checkScores(desktop);
     await checkRoles(desktop);

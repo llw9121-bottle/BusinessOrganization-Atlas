@@ -283,9 +283,14 @@ for (const [key, model] of Object.entries(organizationModels)) {
     }
     assert.equal(connected.size, positions.length, `Disconnected model: ${key}`);
     assert.deepEqual(positions.map((_, i) => unitRole(i)), [0, 1, 1, 1, ...Array(positions.length - 4).fill(2)], key);
-    learningSources.push(...roles, ...descriptions);
+    assert.equal(model.risks.length, roles.length, key);
+    for (const [manager, report] of model.reporting) {
+        assert.ok(edges.some(([a,b]) => a === manager && b === report) && unitRole(manager) < unitRole(report), `Invalid reporting line: ${key}`);
+    }
+    learningSources.push(...roles, ...descriptions, ...model.risks);
 }
 learningSources.push("View controls", "Team roles", "Rotate model", "Zoom in", "Zoom out", "Reset view",
+    "Organization node", "All nodes", "Reports to", "No direct supervisor", "Works with", "Management risk",
     "Interactive organization model", "Organizational forms", "2D fallback view", "Case interpretation",
     "Rule scores · sum of four choices", ...Object.values(bridgePresets).map(preset => preset.rationale).filter(Boolean));
 for (const learning of Object.values(formLearning)) {

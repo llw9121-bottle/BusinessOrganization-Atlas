@@ -161,6 +161,7 @@ function renderModel(formKey) {
             viewport,
             tools: document.getElementById("model-tools"),
             roles: document.getElementById("model-roles"),
+            picker: document.getElementById("model-unit"),
             caption: document.getElementById("bridge-diagram-reading")
         });
     }
@@ -170,6 +171,12 @@ function renderModel(formKey) {
         canvasLabel: `${t("Interactive organization model")}: ${t(form.name)}`,
         roles: modelData.roles.map((role) => t(role)),
         description: modelData.descriptions.map((description) => t(description)),
+        risks: modelData.risks.map(t),
+        overview: t("All nodes"),
+        reports: t("Reports to"),
+        independent: t("No direct supervisor"),
+        partners: t("Works with"),
+        risk: t("Management risk"),
         caption: t(formLearning[formKey].diagram),
         fallbackCaption: t("2D fallback view")
     });

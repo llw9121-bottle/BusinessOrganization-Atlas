@@ -18,9 +18,12 @@ function ring(order, radius) {
 const hierarchy = [0, 1, 2].flatMap((i) => [
     [0, i + 1], ...[0, 1, 2].map((j) => [i + 1, 4 + i * 3 + j])
 ]);
+const spokes = Array.from({length: 9}, (_, i) => [0, i + 1]);
 
 export const organizationModels = {
     personal: {
+        reporting: spokes,
+        risks: ["Decisions stall when the chief is away.", "Too many issues reach the chief.", "Teams may wait for approval to act."],
         roles: ["Chief", "Coordinators", "Operating teams"],
         descriptions: [
             "The chief keeps the whole system in view and makes the decisive calls.",
@@ -28,10 +31,12 @@ export const organizationModels = {
             "Operating teams choose how to carry out the chief’s priorities."
         ],
         positions: [at(0, 0, 2.4), ...ring([0,3,6,1,2,4,5,7,8], 4.2)],
-        edges: Array.from({length: 9}, (_, i) => [0, i + 1]),
+        edges: spokes,
         sizes: [[2.15, .82, 1.6], [1.5, .64, 1.18], [.92, .55, .8]]
     },
     programmed: {
+        reporting: hierarchy,
+        risks: ["Rigid targets discourage experiments.", "Exceptions can pile up.", "Rules can override customer needs."],
         roles: ["Leadership", "Managers", "Operating teams"],
         descriptions: [
             "Leaders set common standards and targets.",
@@ -47,6 +52,8 @@ export const organizationModels = {
         sizes: [[1.95, .84, 1.42], [1.65, .68, 1.24], [.8, .62, .86]]
     },
     project: {
+        reporting: hierarchy,
+        risks: ["Competing priorities split resources.", "Unclear handoffs delay delivery.", "Multiple teams may claim the same expert."],
         roles: ["Project lead", "Team leads", "Specialists"],
         descriptions: [
             "The project lead sets priorities across teams and leaves methods to specialists.",
@@ -63,6 +70,8 @@ export const organizationModels = {
         sizes: [[1.15, .54, 1], [1.1, .56, .95], [.84, .46, .8]]
     },
     professional: {
+        reporting: [],
+        risks: ["Standards may lag behind practice.", "Peer review can reinforce bias.", "Experts may miss issues outside their field."],
         roles: ["Practice lead", "Peers", "Specialists"],
         descriptions: [
             "The practice lead sets quality standards but leaves individual cases to specialists.",
@@ -77,9 +86,11 @@ export const organizationModels = {
         sizes: [[1.1, .46, .9], [1.35, .55, 1], [1.28, 1.35, 1.2]]
     },
     divisional: {
+        reporting: hierarchy,
+        risks: ["Uniform targets can hide differences between markets.", "Divisions may compete for shared resources.", "Local solutions may duplicate work."],
         roles: ["Headquarters", "Division heads", "Local teams"],
         descriptions: [
-            "Headquarters allocates capital and agrees on targets with each division.",
+            "Headquarters sets strategy, allocates capital and agrees on targets. Divisions run daily operations.",
             "Division heads decide how to meet targets in their own markets.",
             "Local teams adapt day-to-day work to their division’s customers."
         ],
@@ -91,6 +102,8 @@ export const organizationModels = {
         sizes: [[2, .76, 1.54], [1.62, .68, 1.24], [.73, .55, .8]]
     },
     community: {
+        reporting: [],
+        risks: ["A shared mission can silence dissent.", "Consensus can delay action.", "Voluntary tasks may go unclaimed."],
         roles: ["Stewards", "Circles", "Contributors"],
         descriptions: [
             "Stewards protect the shared purpose and leave local decisions to circles.",

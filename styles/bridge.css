@@ -184,6 +184,30 @@
 #model-roles button:hover, #model-roles button:focus-visible,
 #model-roles button[aria-pressed="true"] { color: var(--accent-deep); background: var(--accent-soft); }
 #bridge-diagram svg { width: 100%; height: 260px; }
+#bridge-diagram [data-unit], #bridge-diagram .over-unit { cursor: pointer; }
+.model-picker {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: center;
+    gap: .5rem;
+    margin-top: .5rem;
+    font-size: .8125rem;
+    overflow-wrap: anywhere;
+}
+.model-picker select {
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: .5rem;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    color: var(--ink);
+    font: inherit;
+}
+#bridge-diagram-reading strong { color: var(--ink); }
+#bridge-diagram-reading dl { margin: .5rem 0 0; }
+#bridge-diagram-reading dt { display: inline; font-weight: 600; }
+#bridge-diagram-reading dd { display: inline; margin-left: .45rem; }
+#bridge-diagram-reading dd::after { content: ""; display: block; }
 .scenario-figure figcaption { padding: var(--space-3) 0; color: var(--ink-soft); font-size: .875rem; line-height: 1.55; }
 .scenario-forces { border-top: 1px solid var(--line-strong); padding-top: var(--space-3); color: var(--muted); gap: 1rem; }
 .scenario-forces strong { color: var(--teal); font-size: 1.0625rem; }

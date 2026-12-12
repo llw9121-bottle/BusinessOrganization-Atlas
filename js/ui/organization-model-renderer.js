@@ -245,6 +245,15 @@ export class OrganizationModelRenderer {
         this.requestDraw();
     }
 
+    resetInspection() {
+        this.resetView();
+        this.lens = 'structure';
+        this.lenses.querySelectorAll('[data-lens]').forEach(button => {
+            button.setAttribute('aria-pressed', String(button.dataset.lens === this.lens));
+        });
+        this.select(null);
+    }
+
     resetView() {
         this.rotation = { x: 0, y: 0 };
         this.setZoom(1);

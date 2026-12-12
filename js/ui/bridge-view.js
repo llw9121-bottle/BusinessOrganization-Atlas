@@ -409,6 +409,7 @@ export function updateBridge() {
 
 // Only direct edits create an undo step. Cases and lessons start a fresh scenario.
 function setScenario(selection, remember = false) {
+    document.getElementById('case-disclaimer').hidden = true;
     const changed = bridgeGroupOrder.some((group) => selection[group] !== bridgeSelection[group]);
     if (remember && !changed) {
         modelView = "primary";
@@ -423,6 +424,13 @@ function setScenario(selection, remember = false) {
 
 export function applyBridgePreset(presetKey) {
     setScenario(bridgePresets[presetKey].selection);
+}
+
+export function openCaseModel(presetKey) {
+    applyBridgePreset(presetKey);
+    document.getElementById('case-disclaimer').hidden = false;
+    modelRenderer.resetInspection();
+    openChapter('bridge', document.querySelector('[data-model-view="primary"]'));
 }
 
 export function applyBridgeSelection(selection) {

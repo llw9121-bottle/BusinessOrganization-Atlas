@@ -112,7 +112,31 @@ async function checkRoutes() {
     await page.close();
 }
 
+async function checkCases(fallback) {
+    const page = await open('bridge', 1440, fallback);
+    await page.click('[data-model-view="adjacent"]');
+    for (const [key, preset] of Object.entries(bridgePresets)) {
+        await page.selectOption('#model-unit', '1');
+        await page.click('#tab-cases');
+        const article = page.locator(`.case-entry:has([data-case-bridge="${key}"])`);
+        assert.equal(await article.locator('.case-passage strong').count(), 1);
+        assert.match(await article.locator('.case-bridge strong').innerText(), /interpretation/i);
+        await article.locator('button').press('Enter');
+        assert.equal(await page.inputValue('#scenario-preset-select'), key);
+        assert.ok(await page.locator('[data-model-view="primary"]:focus[aria-pressed="true"]').count());
+        const model = page.locator(fallback ? '#bridge-diagram svg' : '#bridge-diagram canvas');
+        assert.ok((await model.getAttribute('aria-label')).includes(forms[preset.primary].name));
+        assert.equal(await page.inputValue('#model-unit'), '');
+        assert.ok(await page.isVisible('#case-disclaimer'));
+    }
+    await page.click('#bridge-reset');
+    assert.ok(await page.isHidden('#case-disclaimer'));
+    await page.close();
+}
+
 try {
+    await checkCases(false);
+    await checkCases(true);
     await checkRoutes();
     await checkForces();
     await checkCanvas();

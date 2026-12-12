@@ -1,11 +1,9 @@
-import { applyBridgePreset } from "./bridge-view.js";
-import { showView } from "./navigation.js";
+import { openCaseModel } from "./bridge-view.js";
 
 export function initCasesView() {
     document.querySelectorAll("[data-case-bridge]").forEach((button) => {
         button.addEventListener("click", () => {
-            applyBridgePreset(button.dataset.caseBridge);
-            showView("bridge");
+            openCaseModel(button.dataset.caseBridge);
         });
     });
 }

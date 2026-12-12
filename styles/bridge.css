@@ -514,3 +514,4 @@ color: var(--light);
 .structure-resolution .frame-slot.is-adjacent .frame-glyph .accent-line { stroke: var(--teal); }
 .structure-resolution .frame-slot.is-candidate .frame-glyph .mark-fill { fill: var(--line-strong); }
 .structure-resolution .frame-slot.is-candidate .frame-glyph .accent-line { stroke: var(--line-strong); }
+#case-disclaimer { color: var(--teal); font-size: .875rem; margin-bottom: .75rem; }

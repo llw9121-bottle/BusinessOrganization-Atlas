@@ -316,7 +316,18 @@ button, .studio-button { transition: background 160ms ease, color 160ms ease, bo
 .brand-seal { flex: 0 0 42px; border: 1px solid var(--ink); border-radius: var(--radius); color: var(--light); background: var(--accent); font-weight: 500; }
 .brand-copy strong { font-size: 1rem; font-weight: 500; }
 .brand-copy span { font-size: .6875rem; letter-spacing: .08em; margin-top: .35rem; }
-.language-picker { grid-column: 2; grid-row: 1; padding: 0; }
+.header-actions { grid-column: 2; grid-row: 1; display: flex; align-items: center; gap: .75rem; }
+.github-link {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+}
+.github-link:is(:hover, :focus-visible) { border-color: var(--ink); background: var(--paper-deep); }
+.header-actions .language-picker { align-self: center; padding: 0; }
 .language-picker select { border-radius: var(--radius-sm); border-color: var(--line-strong); background: var(--surface); font-size: .8125rem; }
 .nav-index { display: none; }
 .nav-button { font-size: .875rem; letter-spacing: 0; min-height: 40px; padding: .55rem .95rem; border-radius: var(--radius); }
@@ -584,7 +595,8 @@ summary { cursor: pointer; }
 }
 @media (max-width: 1000px) {
     .masthead-inner { grid-template-columns: minmax(0, 1fr) auto auto; gap: 1rem; padding-block: .85rem; }
-    .language-picker { grid-column: 2; }
+    .header-actions { gap: .5rem; }
+    .github-link { width: 44px; height: 44px; }
     .language-picker > span { display: none; }
     .nav-toggle { display: inline-grid; grid-column: 3; grid-row: 1; }
     .primary-nav { display: none; position: absolute; top: calc(100% + .5rem); left: 50%; width: min(calc(100vw - 2rem), 600px); grid-template-columns: repeat(2,minmax(0,1fr)); gap: .3rem; padding: .6rem; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-lift); transform: translateX(-50%); }
@@ -613,7 +625,7 @@ summary { cursor: pointer; }
     .brand-copy strong { font-size: .8125rem; }
     .brand-copy span { display: none; }
     .brand-copy strong { line-height: 1.35; }
-    .language-picker { grid-column: 2; grid-row: 1; align-self: center; }
+    .github-link { width: 40px; height: 40px; }
     .language-picker select { min-width: 0; width: 90px; min-height: 40px; padding: .25rem; font-size: .75rem; }
     .nav-toggle { grid-column: 3; grid-row: 1; }
     .learning-path { grid-template-columns: 1fr; gap: .35rem; padding-block: .8rem; }

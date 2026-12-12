@@ -224,7 +224,7 @@ const dataUrl = (name) => pathToFileURL(resolve(projectRoot, "js/data", name)).h
 const { forms } = await import(dataUrl("forms.js"));
 const { modelProfiles } = await import(dataUrl("model-profiles.js"));
 const { diagrams } = await import(dataUrl("diagrams.js"));
-const { forces, presets } = await import(dataUrl("forces.js"));
+const { forces, presets, transitionSignal } = await import(dataUrl("forces.js"));
 const { stages } = await import(dataUrl("stages.js"));
 const { routes } = await import(dataUrl("routes.js"));
 const { canvasBlocks } = await import(dataUrl("canvas-blocks.js"));
@@ -345,9 +345,14 @@ for (const [formKey, form] of Object.entries(forms)) {
 }
 
 const forceKeys = Object.keys(forces);
+for (const [high, anchor, expected] of [[69, 30, false], [70, 51, false], [70, 50, true], [100, 80, true]]) {
+    assert.equal(Boolean(transitionSignal({...presets.balanced, efficiency: high, collaboration: anchor})), expected);
+}
+assert.equal(transitionSignal({...presets.balanced, efficiency: 90, culture: 90}), null);
 assert.deepEqual(Object.values(forces).map(force => force.form).sort(), Object.keys(forms).sort());
 for (const [forceKey, force] of Object.entries(forces)) {
     const profile = presets[force.preset];
+    assert.ok(routes[force.route] && transitionSignal(profile)?.key === forceKey, `Wrong transition for ${forceKey}`);
     assert.ok(forceKeys.every(key => key === forceKey || profile[key] < profile[forceKey]), `Wrong profile for ${force.form}`);
     assert.ok(force.form in forms, `Force ${forceKey} references a missing form.`);
 }

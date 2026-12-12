@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { bridgePresets, bridgeGroups } from '../js/data/bridge.js';
 import { canvasBlocks } from '../js/data/canvas-blocks.js';
-import { presets } from '../js/data/forces.js';
+import { forces, presets } from '../js/data/forces.js';
+import { routes } from '../js/data/routes.js';
 import { forms } from '../js/data/forms.js';
 import { setLanguageCode, t } from '../js/i18n/i18n.js';
 
@@ -86,7 +87,33 @@ async function checkForces() {
     await page.close();
 }
 
+async function checkRoutes() {
+    const page = await open('forces');
+    const button = page.locator('#lab-route');
+    for (const [key, force] of Object.entries(forces)) {
+        await page.click(`[data-preset="${force.preset}"]`);
+        assert.ok(await button.isVisible(), key);
+        await button.press('Enter');
+        assert.equal(await page.textContent('#route-title'), routes[force.route].title);
+        assert.equal(await page.getAttribute(`[data-route="${force.route}"]`, 'aria-pressed'), 'true');
+        const note = await page.textContent('#route-signal');
+        assert.ok(note.includes(`${force.name} ${presets[force.preset][key]}`));
+        assert.ok(note.includes(force.anchor) && note.includes(forms[force.form].risk));
+        await page.click('#tab-forces');
+    }
+    await page.click('[data-preset="balanced"]');
+    assert.ok(await button.isHidden());
+    await page.click('#tab-transitions');
+    assert.ok(await page.isHidden('#route-signal'));
+    await page.click('#tab-forces');
+    await page.press('#force-efficiency', 'End');
+    await page.press('#force-proficiency', 'End');
+    assert.ok(await button.isHidden());
+    await page.close();
+}
+
 try {
+    await checkRoutes();
     await checkForces();
     await checkCanvas();
     assert.deepEqual(errors, []);

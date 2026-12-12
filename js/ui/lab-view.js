@@ -1,4 +1,6 @@
-import { forces, presets } from "../data/forces.js";
+import { forces, presets, transitionSignal } from "../data/forces.js";
+import { routes } from "../data/routes.js";
+import { showTransition, clearTransition, describeSignal } from "./transitions-view.js";
 import { forms } from "../data/forms.js";
 import { formLearning } from "../data/learning.js";
 import { applyStaticTranslations, getLanguage, t } from "../i18n/i18n.js";
@@ -7,6 +9,7 @@ import { escapeHtml, structureSvg } from "../core/html.js";
 
 const sliderKeys = Object.keys(forces);
 let activePreset = "founding";
+let signal = null;
 
 function lowerInitial(text) {
     return text ? text.charAt(0).toLocaleLowerCase() + text.slice(1) : text;
@@ -24,6 +27,11 @@ function updateLab(sourcePreset = null) {
     const dominantKey = sliderKeys.reduce((best, key) => values[key] > values[best] ? key : best, sliderKeys[0]);
     const force = forces[dominantKey];
     const form = forms[force.form];
+    signal = transitionSignal(values);
+    document.getElementById('lab-route').hidden = !signal;
+    document.getElementById('lab-signal').textContent = signal
+        ? `${describeSignal(signal)} → ${t(routes[force.route].title)}`
+        : t('No clear imbalance. No transition suggested.');
 
     document.getElementById("lab-title").textContent = t(form.name);
     document.getElementById("mobile-lab-title").textContent = t(form.name);
@@ -110,6 +118,7 @@ export function renderLabView() {
 }
 
 export function loadPreset(key) {
+    clearTransition();
     const preset = presets[key];
     sliderKeys.forEach((forceKey) => {
         document.querySelector(`[data-force-slider="${forceKey}"]`).value = preset[forceKey];
@@ -118,12 +127,18 @@ export function loadPreset(key) {
 }
 
 export function initLabView() {
+    document.getElementById('lab-route').addEventListener('click', () => {
+        if (signal) showTransition(signal);
+    });
     document.querySelectorAll("[data-preset]").forEach((button) => {
         button.addEventListener("click", () => loadPreset(button.dataset.preset));
     });
 
     document.querySelectorAll("[data-force-slider]").forEach((slider) => {
-        slider.addEventListener("input", () => updateLab());
+        slider.addEventListener("input", () => {
+            clearTransition();
+            updateLab();
+        });
     });
 
     document.getElementById("lab-reset").addEventListener("click", () => loadPreset("founding"));

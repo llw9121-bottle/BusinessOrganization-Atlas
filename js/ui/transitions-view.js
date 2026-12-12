@@ -1,10 +1,30 @@
 import { stages } from "../data/stages.js";
 import { routes } from "../data/routes.js";
+import { forces } from "../data/forces.js";
+import { forms } from "../data/forms.js";
+import { openChapter } from "./navigation.js";
 import { applyStaticTranslations, t } from "../i18n/i18n.js";
 import { escapeHtml } from "../core/html.js";
 
 let activeStage = "birth";
 let activeRoute = "personal-machine";
+let activeSignal = null;
+
+export function describeSignal({ key, high, balance, gap }) {
+    const force = forces[key];
+    return `${t(force.name)} ${high} − ${t(force.anchor)} ${balance} = ${gap}`;
+}
+
+export function clearTransition() {
+    activeSignal = null;
+    document.getElementById('route-signal').hidden = true;
+}
+
+export function showTransition(signal) {
+    activeSignal = signal;
+    updateRoute(forces[signal.key].route);
+    openChapter('transitions', document.getElementById('route-title'));
+}
 
 function updateStage(stageKey) {
     activeStage = stageKey;
@@ -35,6 +55,15 @@ function updateStage(stageKey) {
 function updateRoute(routeKey) {
     activeRoute = routeKey;
     const route = routes[routeKey];
+    const note = document.getElementById('route-signal');
+    note.hidden = !activeSignal;
+    if (activeSignal) {
+        const force = forces[activeSignal.key];
+        const text = source => escapeHtml(t(source));
+        note.innerHTML = `<p><strong>${escapeHtml(describeSignal(activeSignal))}</strong></p>
+            <p>${text(force.containment)}</p>
+            <p><strong>${text('Typical risk')}: </strong>${text(forms[force.form].risk)}</p>`;
+    }
     document.getElementById("route-title").textContent = t(route.title);
     document.getElementById("route-summary").textContent = t(route.summary);
     document.getElementById("route-condition").textContent = t(route.condition);
@@ -55,6 +84,9 @@ export function initTransitionsView() {
     });
 
     document.querySelectorAll("[data-route]").forEach((button) => {
-        button.addEventListener("click", () => updateRoute(button.dataset.route));
+        button.addEventListener("click", () => {
+            clearTransition();
+            updateRoute(button.dataset.route);
+        });
     });
 }

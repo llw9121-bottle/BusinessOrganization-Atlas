@@ -1,6 +1,9 @@
 // English source, followed by Chinese, Japanese, Korean, Spanish, and French.
 // Keeping the new learning vocabulary together makes coverage review explicit.
 const rows = [
+    ["Illustrative rule: one force leads outright at 70 or more and exceeds its balancing force by at least 20.", "演示规则：某项力量单独居首且达到 70 分，并比制衡力量高至少 20 分。", "例示ルール：単独首位の力が70点以上で、均衡を保つ力を20点以上上回る場合。", "예시 기준: 단독 1위가 70점 이상이며 균형을 잡는 힘보다 20점 이상 높을 때입니다.", "Regla orientativa: una fuerza lidera sin empate con al menos 70 puntos y supera a su contrapeso por 20 o más.", "Règle indicative : une force arrive seule en tête avec au moins 70 points et dépasse son contrepoids d’au moins 20 points."],
+    ["No clear imbalance. No transition suggested.", "未见明显失衡，暂不建议转型。", "明確な偏りはなく、移行の提案はありません。", "뚜렷한 불균형이 없어 전환을 제안하지 않습니다.", "Sin desequilibrio claro. No se sugiere una transición.", "Pas de déséquilibre net. Aucune transition suggérée."],
+    ["Explore this transition →", "查看这条转型路径 →", "この移行経路を見る →", "전환 경로 보기 →", "Explorar esta transición →", "Explorer cette transition →"],
     ["Try the seven forces →", "推演七种力量 →", "7つの力を試す →", "일곱 가지 힘 실험하기 →", "Probar las siete fuerzas →", "Tester les sept forces →"],
     ["One hypothesis · other choices stay the same", "推演假设 · 其余三项保持不变", "仮説 · 他の選択はそのまま", "가설 · 다른 선택은 유지", "Hipótesis · se mantienen las demás opciones", "Hypothèse · les autres choix restent inchangés"],
     ["Apply this choice in Bridge →", "将此选项用于推演 →", "この選択を推論に反映 →", "이 선택을 시뮬레이션에 적용 →", "Aplicar esta opción en el simulador →", "Appliquer ce choix à la simulation →"],

@@ -186,3 +186,14 @@ padding-top: 0;
 .force-vector-field .force-vector.is-anchor { stroke: var(--teal); stroke-width: 2; }
 .force-vector-field .force-lean { fill: none; stroke: var(--accent-deep); stroke-width: 1.5; stroke-dasharray: 5 5; }
 .force-vector-field .force-center { fill: var(--ink); }
+.lab-transition {
+    border-top: 2px solid var(--teal);
+    padding-top: 1rem;
+    display: grid;
+    justify-items: start;
+    gap: .75rem;
+    font-size: .9rem;
+    line-height: 1.5;
+}
+#lab-rule { color: var(--muted); font-size: .825rem; }
+#lab-signal, #route-signal strong { color: var(--teal); font-weight: 600; }

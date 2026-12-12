@@ -58,17 +58,28 @@ PORT=9000 npm start
 
 Windows PowerShell 中写作：`$env:PORT=9000; npm start`。
 
+## 情景工具与演示
+
+在「业务到组织」打开 **情景工具**。模型标题右侧的全屏按钮可放大当前模型，再次点击或按 Esc 退出；不支持原生全屏时使用页内演示。[查看演示截图](assets/screenshots/presentation.png)
+
+![情景工具：导出、分享和本机存档](assets/screenshots/tools-zh.png)
+
+- **下载 PNG**：保留当前模型的视角、高亮和三色角色图例。**打印 / 另存为 PDF**：在系统打印窗口选择「另存为 PDF」。报告区分主推荐与当前查看的形态；A、B 不同时可选择附上七维对比和调整建议。
+- **复制链接**：`#bridge?` 后只含四项业务选择和主选或候选状态。知道链接的人可查看这些选择，不含名称、本机存档或对比 A。复制受限时手动复制选中的地址。`127.0.0.1` 指向接收方本机，跨设备分享请从双方可访问的静态站点复制链接。
+- **本机存档**：可修改名称后保存多份，刷新后从列表恢复或删除。恢复时重新计算推荐，不替换临时对比 A。清除站点数据会删除存档，禁用存储仍可推演。
+- **离线条件**：保留完整项目并运行本地 HTTP 服务即可断开外网。已加载的标签页可继续推演，但没有离线缓存服务，断网后不能保证从远程站点重新加载。Three.js 加载期间或 WebGL 不可用时显示可交互的 SVG；用 `/?fallback=1#bridge` 检查。
+
 ## 项目结构
 
 ```text
 index.html                  语义化结构，也是唯一入口
 package.json                仅包含脚本，无运行时依赖
 styles/                     按层或按视图拆分的样式表
-  fonts.css                 九份本地 WOFF2 字体的 @font-face
+  fonts.css                 11 份本地 WOFF2 字体的 @font-face
   tokens.css                颜色、间距和排版变量
   base.css                  重置、文档默认样式、标题自然换行
   layout.css                页眉、导航、语言选择器、视图外壳
-  atlas.css ... overrides.css  各视图样式，保持源码顺序
+  atlas.css ... scenario-tools.css  各视图样式与打印布局，保持源码顺序
 assets/fonts/               Inter、Noto Sans SC/JP/KR 子集及许可文本
 js/
   app.js                    组合根：初始化、语言控制、hash 路由
@@ -81,6 +92,8 @@ scripts/
   audit.mjs                 结构、安全、可访问性与数据审计
   bridge-browser.mjs        Bridge 桌面、移动触控与降级回归
   chapters-browser.mjs      章节数据联动与形态详情模型回归
+  scenarios.mjs             情景链接往返和存档数据校验
+  tools-browser.mjs         导出、分享、存档、演示及断网回归
 ```
 
 ## 架构说明
@@ -91,7 +104,7 @@ scripts/
 data  ->  i18n  ->  ui  ->  app.js
 ```
 
-- **`js/data/`** 是叶子模块，导出数据和纯计算函数，不依赖视图，便于测试、审查和复用。
+- **`js/data/`** 导出数据和纯计算函数，不依赖视图，便于测试、审查和复用。
 - **`js/i18n/`** 持有当前语言。翻译键就是界面与数据中使用的英文原文，因此英文无需额外的查找表，
   缺失翻译时会安全回退到英文。
 - **`js/ui/`** 每个视图一个模块，各自持有状态并导出 `renderXView()` 与 `initXView()`。跨视图操作
@@ -101,9 +114,8 @@ data  ->  i18n  ->  ui  ->  app.js
 
 几个实现细节：
 
-- CSS 按原始层叠顺序引入；`responsive.css` 和 `overrides.css` 必须保持在最后。
-- 唯一持久化的值是 `localStorage` 中的语言偏好（键名 `organization-atlas-language`），读写失败
-  均有处理。
+- CSS 按层叠顺序引入；`scenario-tools.css` 放在 `overrides.css` 后。
+- `localStorage` 的 `organization-atlas-language` 和 `organization-atlas-scenarios-v1` 分别保存语言和手动存档。
 - 导航使用 `history.replaceState`，切换标签不会污染浏览器历史。
 - 标题根据语言和视口宽度自然换行。界面支持减少动态效果的偏好设置。
 - 学习工作室提供 Google 搜索引导案例、画布模块关联、商业情境比较和两种组织形态对照。案例与比较状态仅在当前页面访问期间保留。
@@ -166,6 +178,7 @@ npm run audit
 npm install --no-save --package-lock=false playwright
 npm run test:bridge
 npm run test:chapters
+npm run test:tools
 ```
 
 默认连接 `127.0.0.1:8765`，使用 Chrome。端口变更时两个终端都要设置相同的 `PORT`。使用 Edge 时，在测试终端设置 `BROWSER_CHANNEL=msedge`（PowerShell：`$env:BROWSER_CHANNEL='msedge'`）。
@@ -178,14 +191,16 @@ V1.2 新增节点悬停、点选、触摸和键盘选择回归。切换结构、
 
 ## 安全与隐私
 
-- 页面**不发起任何网络请求**，没有后端、统计、Cookie、表单、iframe，也不接收用户内容。
-- 唯一持久化的值是 `localStorage` 中的语言选择。
+- 应用只加载同源静态资源，没有后端、统计或 Cookie。存档保存在当前浏览器和站点，不上传。
 - 外部案例与许可链接只在用户主动点击后打开，并使用 `rel="noopener noreferrer"`。
 - 动态 HTML 模板会转义翻译文本；结构性 SVG 仍是可信的静态源码数据。
 - CSP 阻止远程资源与所有数据连接。若要公开部署，请在 Web 服务器或 CDN 上补充响应头 CSP 和
   `frame-ancestors 'none'`。
 
 ## 字体与许可
+
+- [Three.js r169](https://github.com/mrdoob/three.js/tree/r169) 提供 WebGL 模型，[MIT 许可](assets/vendor/three/LICENSE)。
+- [Lucide](https://github.com/lucide-icons/lucide) 提供本地 SVG 图标（lucide-static 0.468.0、lucide 1.8.0），[ISC 许可及 Feather 署名](assets/vendor/lucide/LICENSE)。
 
 页面内置 **Inter** 与 **Noto Sans SC / JP / KR** 的本地 WOFF2 子集，均采用 SIL Open Font
 License 1.1 授权。完整署名与许可文本见：
@@ -202,8 +217,7 @@ License 1.1 授权。完整署名与许可文本见：
 
 ## 浏览器支持
 
-当前版本的 Chrome、Edge、Firefox 和 Safari。应用需要 ES Modules、
-`localStorage` 与现代 CSS；加载完成后可离线使用。
+需要 ES Modules 和现代 CSS。浏览器回归使用 Chrome 和 Edge，WebGL 2 与本地存储均非推演必需。
 
 ## 开发者
 

@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="styles/footer.css">
   <link rel="stylesheet" href="styles/responsive.css">
   <link rel="stylesheet" href="styles/overrides.css">
+  <link rel="stylesheet" href="styles/scenario-tools.css">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -406,16 +407,55 @@
       <header class="scenario-heading" id="bridge-workspace">
         <h1>Organization simulator</h1>
         <div class="scenario-actions">
-          <button class="studio-button quiet" type="button" data-start-example>Explore an example</button>
-          <button class="studio-button primary" id="bridge-save" type="button">Save for comparison</button>
+          <button class="studio-button" id="bridge-save" type="button">Save for comparison</button>
           <button class="studio-button primary" id="bridge-compare" type="button" aria-controls="scenario-comparison" hidden>Compare scenarios</button>
-          <button class="studio-button" id="bridge-clear" type="button" hidden>Clear comparison</button>
+          <button class="studio-button" id="scenario-tools" type="button" aria-haspopup="dialog" aria-controls="tools-dialog"><img src="assets/vendor/lucide/archive.svg" alt="">Scenario tools</button>
         </div>
       </header>
+      <dialog id="tools-dialog" aria-labelledby="tools-title">
+        <header>
+          <h2 id="tools-title">Scenario tools</h2>
+          <button type="button" id="tools-close" class="tool-icon" title="Close" aria-label="Close"><img src="assets/vendor/lucide/x.svg" alt=""></button>
+        </header>
+        <section class="export-section">
+          <h3 id="export-title" data-no-translate></h3>
+          <div class="export-options">
+            <button type="button" class="studio-button" id="export-png"><img src="assets/vendor/lucide/image-down.svg" alt="">Download model PNG</button>
+            <button type="button" class="studio-button" id="export-report"><img src="assets/vendor/lucide/printer.svg" alt="">Print / Save PDF</button>
+            <label id="comparison-option" hidden><input type="checkbox" id="include-comparison" checked>Include A/B comparison in report</label>
+          </div>
+          <p id="export-status" class="tool-status" role="status" data-no-translate></p>
+        </section>
+        <section>
+          <h3><label for="share-link">Scenario link</label></h3>
+          <div class="tool-row">
+            <input type="url" id="share-link" readonly>
+            <button type="button" class="studio-button" id="share-copy"><img src="assets/vendor/lucide/link.svg" alt="">Copy link</button>
+          </div>
+          <p id="share-status" class="tool-status" role="status" data-no-translate></p>
+        </section>
+        <section>
+          <h3><label for="archive-name">Saved on this device</label></h3>
+          <div class="tool-row">
+            <input id="archive-name" type="text" maxlength="80" autocomplete="off" aria-label="Scenario name" aria-describedby="tools-status" required>
+            <button type="button" id="archive-save" class="studio-button"><img src="assets/vendor/lucide/archive.svg" alt="">Save scenario</button>
+          </div>
+          <p id="tools-status" class="tool-status" role="status" data-no-translate></p>
+          <ul id="archive-list" data-no-translate></ul>
+          <div hidden>
+            <img id="restore-icon" src="assets/vendor/lucide/folder-open.svg" alt="">
+            <img id="delete-icon" src="assets/vendor/lucide/trash-2.svg" alt="">
+          </div>
+        </section>
+      </dialog>
+      <article id="scenario-report" data-no-translate></article>
       <div class="scenario-presets" role="group" aria-label="Business model">
-        <select id="scenario-preset-select" aria-label="Business model">
-          <option value="" disabled>Custom scenario</option>
-        </select>
+        <div class="preset-picker">
+          <span class="scenario-value" aria-hidden="true" data-no-translate></span>
+          <select id="scenario-preset-select" aria-label="Business model">
+            <option value="" disabled>Custom scenario</option>
+          </select>
+        </div>
         <div class="preset-row">
           <button class="preset" type="button" data-bridge-preset="unbundled" aria-pressed="false">Unbundled businesses</button>
           <button class="preset" type="button" data-bridge-preset="long_tail" aria-pressed="false">Long Tail</button>
@@ -423,6 +463,11 @@
           <button class="preset" type="button" data-bridge-preset="free" aria-pressed="false">FREE / cross-subsidy</button>
           <button class="preset" type="button" data-bridge-preset="open" aria-pressed="false">Open model</button>
         </div>
+        <button class="studio-button quiet" type="button" data-start-example>Explore an example</button>
+      </div>
+      <div class="comparison-baseline" hidden>
+        <strong id="baseline-name" data-no-translate></strong>
+        <button class="studio-button quiet" id="bridge-clear" type="button">Clear comparison</button>
       </div>
       <div class="scenario-feedback" data-no-translate>
         <strong id="bridge-change"></strong>
@@ -477,12 +522,20 @@
         </section>
 
         <section class="scenario-stage" aria-labelledby="scenario-stage-title">
-          <h2 id="scenario-stage-title"><span>02</span> Organizational form</h2>
+          <div class="stage-heading">
+            <h2 id="scenario-stage-title"><span>02</span> Organizational form</h2>
+            <button type="button" class="studio-button" id="model-details" aria-expanded="false" aria-controls="model-picker bridge-diagram-reading model-forces">Model details</button>
+            <button type="button" id="model-present" class="tool-icon" data-no-translate>
+              <img src="assets/vendor/lucide/expand.svg" alt="">
+              <img src="assets/vendor/lucide/shrink.svg" alt="" hidden>
+            </button>
+          </div>
           <p id="case-disclaimer" hidden>Illustrative model, not the company’s actual org chart.</p>
           <div class="scenario-views" role="group" aria-label="Organizational forms">
             <button type="button" data-model-view="primary" aria-pressed="true"><span>Primary form</span><strong id="bridge-primary"></strong></button>
             <button type="button" data-model-view="adjacent" aria-pressed="false"><span>Also consider</span><strong id="bridge-adjacent"></strong></button>
           </div>
+          <h3 class="stage-conclusion" data-no-translate></h3>
           <figure class="scenario-figure">
             <div id="model-lenses" class="model-lenses" role="group" aria-label="Model perspective">
               <button type="button" data-lens="structure" aria-pressed="true">Structure</button>
@@ -503,12 +556,12 @@
               <button type="button" data-role-index="1" aria-pressed="false"></button>
               <button type="button" data-role-index="2" aria-pressed="false"></button>
             </div>
-            <label class="model-picker"><span>Organization node</span>
+            <label class="model-picker" id="model-picker"><span>Organization node</span>
               <select id="model-unit" aria-controls="bridge-diagram-reading" data-no-translate></select>
             </label>
             <figcaption id="bridge-diagram-reading" aria-live="polite" data-no-translate></figcaption>
           </figure>
-          <div class="scenario-forces">
+          <div class="scenario-forces" id="model-forces">
             <div><span>What drives this structure</span><strong id="bridge-dominant"></strong></div>
             <div><span>Keep it balanced with</span><strong id="bridge-anchor"></strong></div>
           </div>

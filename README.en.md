@@ -11,11 +11,11 @@ why an organization works the way it does — and what would have to change for 
 
 - **No account, no backend, no analytics.** Every calculation runs in your browser.
 - **Six languages.** English, 简体中文, 日本語, 한국어, Español, and Français switch instantly.
-- **No build step and no dependencies.** Plain HTML, CSS, and native ES modules.
+- **No build or package installation.** HTML, CSS, native ES modules and local assets.
 
 The interface combines an editorial reading experience with an interactive learning studio: a guided
 Google Search example, connected Canvas blocks, saved-versus-current Business → Org scenarios, and two-form
-comparisons. Scenario and lesson state last only for the current page visit; they are not persisted.
+comparisons. Lessons and the comparison baseline last only for the current page visit.
 
 ## Take the tour
 
@@ -62,17 +62,28 @@ PORT=9000 npm start
 
 On Windows PowerShell: `$env:PORT=9000; npm start`.
 
+## Scenario tools and presentation
+
+Open **Scenario tools** in Business → Org. Use the expand button next to the model heading to [present the model](assets/screenshots/presentation.png). Press Esc or use the same button to exit. An in-page presentation is available when native fullscreen is blocked.
+
+![Scenario tools](assets/screenshots/tools-en.png)
+
+- Download the current view and role legend as PNG. Choose **Print / Save PDF**, then Save as PDF in the print dialog. When A and B differ, you can include the comparison and advice.
+- A link contains only the four choices and primary or alternative view after `#bridge?`. Anyone with it can see those choices, not archive names or the comparison baseline. Share from a site the recipient can reach, not `127.0.0.1`.
+- Name, save, restore or delete multiple scenarios in this browser. Restoring recalculates recommendations. Clearing site data removes saves. The simulator works without storage.
+- For offline use, keep the full project and run its local HTTP server. A loaded tab can continue without a connection, but a remote reload is not cached for offline use. Interactive SVG works while Three.js loads or if WebGL fails. Test with `/?fallback=1#bridge`.
+
 ## Project structure
 
 ```text
 index.html                  Semantic markup and the single entry point
 package.json                Scripts only; no runtime dependencies
 styles/                     One stylesheet per layer or view
-  fonts.css                 @font-face declarations for nine local WOFF2 files
+  fonts.css                 @font-face declarations for 11 local WOFF2 files
   tokens.css                Colour, spacing, and typography variables
   base.css                  Reset and document defaults; headings wrap naturally
   layout.css                Header, navigation, language picker, view shell
-  atlas.css ... overrides.css  View-level styles, in source order
+  atlas.css ... scenario-tools.css  View-level styles and print layout
 assets/fonts/               Inter, Noto Sans SC/JP/KR subsets plus licence text
 js/
   app.js                    Composition root: init, language control, hash routing
@@ -93,8 +104,7 @@ The modules form a one-way dependency chain:
 data  ->  i18n  ->  ui  ->  app.js
 ```
 
-- **`js/data/`** modules are leaves. They export plain objects and import nothing, so they are easy to
-  test, diff, and reuse.
+- **`js/data/`** exports data and pure functions without depending on views.
 - **`js/i18n/`** owns the current language. Translation keys are the exact English source strings used in
   the markup and data, so English never needs a lookup table and missing translations fall back safely.
 - **`js/ui/`** contains one module per view. Each module owns its own state and exports `renderXView()`
@@ -105,10 +115,8 @@ data  ->  i18n  ->  ui  ->  app.js
 
 A few implementation notes:
 
-- CSS files are linked in their original cascade order. `responsive.css` and `overrides.css` must stay
-  last.
-- The language preference is the only value stored in `localStorage`
-  (`organization-atlas-language`). Read and write failures are handled.
+- Load `scenario-tools.css` after `overrides.css` for presentation and print rules.
+- `localStorage` holds `organization-atlas-language` and `organization-atlas-scenarios-v1`.
 - Navigation uses `history.replaceState`, so switching tabs does not flood browser history.
 - Headings wrap naturally across languages and viewport sizes. Reduced-motion preferences disable
   interface transitions and smooth scrolling.
@@ -152,11 +160,11 @@ The audit is dependency-free and verifies:
 - The main text palette meets WCAG AA contrast (4.5:1) on all three background colours.
 - All six README language versions are present.
 
+With the server running, Playwright installed for testing and Chrome available, run `npm run test:tools`. Set `BROWSER_CHANNEL=msedge` for Edge. `node scripts/scenarios.mjs` needs only Node.
+
 ## Safety and privacy
 
-- The page makes **no network requests** and has no backend, analytics, cookies, forms, iframes, or
-  user-content ingestion.
-- The only persisted value is the selected language in `localStorage`.
+- Only same-origin assets are loaded. No backend, analytics, cookies or archive uploads.
 - External case and licence links open only after an explicit click and use
   `rel="noopener noreferrer"`.
 - Dynamic HTML templates escape translated text. Structural SVG bodies remain trusted static source data.
@@ -164,6 +172,9 @@ The audit is dependency-free and verifies:
   response-header CSP and `frame-ancestors 'none'` at the web server or CDN.
 
 ## Fonts and licences
+
+- [Three.js r169](https://github.com/mrdoob/three.js/tree/r169) for WebGL models: [MIT](assets/vendor/three/LICENSE).
+- [Lucide](https://github.com/lucide-icons/lucide) SVGs (lucide-static 0.468.0, lucide 1.8.0): [ISC and Feather attribution](assets/vendor/lucide/LICENSE).
 
 The page bundles local WOFF2 subsets of **Inter** and **Noto Sans SC / JP / KR**. These fonts are
 licensed under the SIL Open Font License 1.1. Full attribution and licence text:
@@ -181,5 +192,4 @@ to test against real work, incentives, power, history, and customer evidence.
 
 ## Browser support
 
-Current versions of Chrome, Edge, Firefox, and Safari. The app needs ES modules,
-`localStorage`, and modern CSS; it works offline once loaded.
+The app needs ES modules and modern CSS. WebGL 2 and local storage are optional. Browser checks use Chrome and Edge.

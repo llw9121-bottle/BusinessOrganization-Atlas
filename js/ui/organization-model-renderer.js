@@ -1,7 +1,7 @@
 import { organizationModels, projectUnit, unitRole } from "../data/organization-models.js";
 import { escapeHtml } from "../core/html.js";
 
-const ROLE_COLORS = ["#b02a1e", "#1f5c8a", "#8a5a00"];
+export const ROLE_COLORS = ["#b02a1e", "#1f5c8a", "#8a5a00"];
 const EDGE_COLOR = "#535b65";
 const GRID_COLOR = "#dbe0e6";
 const MIN_ZOOM = 0.72;
@@ -391,6 +391,19 @@ export class OrganizationModelRenderer {
             rect.setAttribute('stroke-width', '.08');
         });
         this.requestDraw();
+    }
+
+    capture() {
+        if (this.isFallback) return this.viewport.querySelector('svg').cloneNode(true);
+        // Copy in the same frame: WebGL discards its drawing buffer after composition.
+        if (this.morph) this.advance(1);
+        this.renderer.render(this.scene, this.camera);
+        const source = this.renderer.domElement;
+        const image = document.createElement('canvas');
+        image.width = source.width;
+        image.height = source.height;
+        image.getContext('2d').drawImage(source, 0, 0);
+        return image;
     }
 
     renderFallback() {

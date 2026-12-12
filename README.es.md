@@ -12,7 +12,7 @@ encaje otro modelo.
 
 - **Sin cuenta, sin backend, sin analítica.** Todos los cálculos ocurren en tu navegador.
 - **Seis idiomas.** English, 简体中文, 日本語, 한국어, Español y Français cambian al instante.
-- **Sin compilación y sin dependencias.** Solo HTML, CSS y ES Modules nativos.
+- **Sin compilación ni instalación de paquetes.** HTML, CSS, ES Modules y recursos locales.
 
 ## Recorrido
 
@@ -60,17 +60,28 @@ PORT=9000 npm start
 
 En Windows PowerShell: `$env:PORT=9000; npm start`.
 
+## Herramientas de escenario y presentación
+
+Abre **Herramientas de escenario** en el primer capítulo. El botón junto al título del modelo abre la [presentación](assets/screenshots/presentation.png). Sal con Esc o con el mismo botón. Si el navegador bloquea la pantalla completa, el modelo se amplía dentro de la página.
+
+![Herramientas de escenario](assets/screenshots/tools-es.png)
+
+- Descarga la vista y la leyenda en PNG. En **Imprimir / Guardar PDF**, elige guardar como PDF en el diálogo de impresión. Si A y B difieren, puedes incluir la comparación y las recomendaciones.
+- El enlace solo contiene las cuatro opciones y la vista principal o alternativa tras `#bridge?`. No incluye nombres ni otros escenarios. Comparte desde un sitio accesible para la otra persona, no desde `127.0.0.1`.
+- Guarda, recupera o elimina varios escenarios con nombre en este navegador. Borrar los datos del sitio elimina los archivos. El simulador funciona sin almacenamiento.
+- Sin Internet, sirve el proyecto completo desde un servidor HTTP local. Una pestaña ya abierta sigue funcionando, pero no se garantiza la recarga remota. Mientras carga Three.js o si falla WebGL, hay una vista SVG interactiva. Prueba `/?fallback=1#bridge`.
+
 ## Estructura del proyecto
 
 ```text
 index.html                  Marcado semántico y único punto de entrada
 package.json                Solo scripts; sin dependencias de ejecución
 styles/                     Una hoja de estilos por capa o vista
-  fonts.css                 @font-face de nueve WOFF2 locales
+  fonts.css                 @font-face de 11 WOFF2 locales
   tokens.css                Variables de color, espaciado y tipografía
   base.css                  Reset, valores por defecto y salto natural de títulos
   layout.css                Cabecera, navegación, selector de idioma, marco de vista
-  atlas.css ... overrides.css  Estilos por vista, en orden de origen
+  atlas.css ... scenario-tools.css  Estilos por vista e impresión
 assets/fonts/               Subconjuntos de Inter y Noto Sans SC/JP/KR con licencias
 js/
   app.js                    Raíz de composición: inicio, idioma, rutas hash
@@ -91,8 +102,7 @@ Los módulos forman una cadena de dependencias en un solo sentido:
 data  ->  i18n  ->  ui  ->  app.js
 ```
 
-- **`js/data/`** son módulos hoja. Exportan objetos planos y no importan nada, lo que facilita probarlos,
-  compararlos y reutilizarlos.
+- **`js/data/`** exporta datos y funciones puras sin depender de las vistas.
 - **`js/i18n/`** posee el idioma actual. Las claves de traducción son exactamente las cadenas originales
   en inglés del marcado y los datos, así que el inglés no necesita tabla de búsqueda y una traducción
   ausente vuelve al inglés de forma segura.
@@ -104,10 +114,8 @@ data  ->  i18n  ->  ui  ->  app.js
 
 Notas de implementación:
 
-- Las hojas CSS se cargan en su orden de cascada original. `responsive.css` y `overrides.css` deben
-  quedar al final.
-- El único valor persistido es el idioma en `localStorage` (`organization-atlas-language`). Los fallos de
-  lectura y escritura están gestionados.
+- Carga `scenario-tools.css` después de `overrides.css`.
+- `localStorage` conserva el idioma y los escenarios guardados manualmente.
 - La navegación usa `history.replaceState`, así que cambiar de pestaña no llena el historial del
   navegador.
 - Los títulos se ajustan con saltos de línea naturales según el idioma y la pantalla. Se respeta la preferencia de movimiento reducido.
@@ -153,11 +161,11 @@ La auditoría no tiene dependencias y verifica:
 - Que la paleta de texto principal cumple el contraste WCAG AA (4.5:1) sobre los tres fondos.
 - Que existen las seis versiones del README.
 
+Con el servidor en marcha, Playwright instalado para pruebas y Chrome disponible, ejecuta `npm run test:tools`. Para Edge, usa `BROWSER_CHANNEL=msedge`.
+
 ## Seguridad y privacidad
 
-- La página **no realiza ninguna petición de red** y no tiene backend, analítica, cookies, formularios,
-  iframes ni ingesta de contenido de usuario.
-- El único valor persistido es el idioma seleccionado en `localStorage`.
+- Solo se cargan recursos del mismo origen. No hay backend, analítica ni cookies. No se envían los escenarios guardados.
 - Los enlaces externos de casos y licencias se abren solo tras un clic explícito y usan
   `rel="noopener noreferrer"`.
 - Las plantillas HTML dinámicas escapan el texto traducido. Los cuerpos SVG estructurales siguen siendo
@@ -166,6 +174,9 @@ La auditoría no tiene dependencias y verifica:
   CSP por cabecera de respuesta y `frame-ancestors 'none'` en el servidor web o CDN.
 
 ## Fuentes y licencias
+
+- Modelos WebGL: [Three.js r169](https://github.com/mrdoob/three.js/tree/r169), [MIT](assets/vendor/three/LICENSE).
+- Iconos SVG: [Lucide](https://github.com/lucide-icons/lucide) (lucide-static 0.468.0, lucide 1.8.0), [ISC y atribución de Feather](assets/vendor/lucide/LICENSE).
 
 La página incluye subconjuntos WOFF2 locales de **Inter** y **Noto Sans SC / JP / KR**. Estas fuentes
 están licenciadas bajo la SIL Open Font License 1.1. Atribución y texto completo de la licencia:
@@ -184,5 +195,4 @@ clientes.
 
 ## Compatibilidad
 
-Versiones actuales de Chrome, Edge, Firefox y Safari. La aplicación necesita ES Modules,
-`localStorage` y CSS moderno; funciona sin conexión una vez cargada.
+Se requieren ES Modules y CSS moderno. WebGL 2 y el almacenamiento local son opcionales. Las pruebas utilizan Chrome y Edge.

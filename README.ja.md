@@ -11,7 +11,7 @@
 
 - **アカウント不要、バックエンドなし、解析なし。** すべての計算はブラウザ内で完結します。
 - **6 言語。** 英語、简体中文、日本語、한국어、Español、Français を即時に切り替えられます。
-- **ビルド不要、依存関係なし。** 素の HTML、CSS、ネイティブ ES Modules だけで動きます。
+- **ビルド・追加インストール不要。** HTML、CSS、ES Modules と同梱リソースを使用します。
 
 ## ツアー
 
@@ -60,17 +60,28 @@ PORT=9000 npm start
 
 Windows PowerShell では `$env:PORT=9000; npm start` と入力します。
 
+## シナリオツールとプレゼン
+
+第1章で「シナリオツール」を開きます。モデル見出しの拡大ボタンで[全画面表示](assets/screenshots/presentation.png)に切り替え、Esc または同じボタンで戻ります。全画面にできない場合はページ内で拡大します。
+
+![シナリオツール](assets/screenshots/tools-ja.png)
+
+- 現在の視点と凡例を PNG で保存できます。「印刷 / PDF 保存」では印刷画面で PDF 保存を選択します。A と B が異なる場合、比較表と提案を追加できます。
+- リンクの `#bridge?` 以降に含まれるのは4項目の選択と主候補・代替候補の区別だけです。保存名や比較用の A は含みません。共有時は `127.0.0.1` ではなく相手がアクセスできるサイトを使います。
+- 名前を付けて複数のシナリオをこのブラウザーに保存し、復元・削除できます。サイトデータを消すと保存内容も消えます。保存できなくてもシミュレーションは可能です。
+- オフラインではプロジェクト一式をローカル HTTP サーバーで配信します。読み込み済みのページは使えますが、リモートサイトの再読み込みは保証されません。Three.js の読み込み中や WebGL が使えない場合は SVG で操作できます。確認用：`/?fallback=1#bridge`。
+
 ## プロジェクト構成
 
 ```text
 index.html                  セマンティックなマークアップと唯一のエントリーポイント
 package.json                スクリプトのみ。実行時の依存関係なし
 styles/                     レイヤーまたはビューごとのスタイルシート
-  fonts.css                 ローカル WOFF2 9 書体の @font-face
+  fonts.css                 ローカル WOFF2 11 ファイルの @font-face
   tokens.css                色・余白・タイポグラフィの変数
   base.css                  リセット、既定スタイル、見出しの自然な折り返し
   layout.css                ヘッダー、ナビゲーション、言語選択、ビューの外枠
-  atlas.css ... overrides.css  ビュー別スタイル（ソース順を維持）
+  atlas.css ... scenario-tools.css  ビュー別スタイルと印刷設定
 assets/fonts/               Inter、Noto Sans SC/JP/KR のサブセットとライセンス
 js/
   app.js                    構成ルート: 初期化、言語制御、ハッシュルーティング
@@ -91,8 +102,7 @@ scripts/
 data  ->  i18n  ->  ui  ->  app.js
 ```
 
-- **`js/data/`** はリーフモジュールです。プレーンなオブジェクトをエクスポートするだけで、何も
-  インポートしないため、テスト・差分確認・再利用が容易です。
+- **`js/data/`** はビューに依存しないデータと純粋関数を提供します。
 - **`js/i18n/`** が現在の言語を保持します。翻訳キーはマークアップとデータで使われる英語の原文その
   ものなので、英語用の対応表は不要で、未翻訳時は安全に英語へフォールバックします。
 - **`js/ui/`** はビューごとに 1 モジュールです。各モジュールが状態を所有し、`renderXView()` と
@@ -103,9 +113,8 @@ data  ->  i18n  ->  ui  ->  app.js
 
 実装上の注意:
 
-- CSS は元のカスケード順で読み込みます。`responsive.css` と `overrides.css` は必ず最後に置きます。
-- 永続化するのは `localStorage` の言語設定（`organization-atlas-language`）だけです。読み書きの
-  失敗も処理します。
+- `scenario-tools.css` は `overrides.css` の後に読み込みます。
+- `localStorage` に言語設定と手動で保存したシナリオを保持します。
 - ナビゲーションは `history.replaceState` を使うため、タブ切り替えでブラウザ履歴が増えません。
 - 見出しは言語と画面幅に合わせて自然に折り返します。動きを減らす設定にも対応します。
 - Google 検索のガイド付き事例、Canvas の関連要素、シナリオ比較、2つの組織形態の比較を利用できます。事例と比較の状態は現在のページ訪問中のみ保持されます。
@@ -147,11 +156,11 @@ npm run audit
 - 主要テキストの配色が 3 つの背景すべてで WCAG AA コントラスト（4.5:1）を満たす。
 - 6 言語の README がすべて存在する。
 
+サーバーを起動し、テスト用の Playwright と Chrome を用意して `npm run test:tools` を実行します。Edge では `BROWSER_CHANNEL=msedge` を設定します。
+
 ## 安全とプライバシー
 
-- ページは**ネットワークリクエストを一切行わず**、バックエンド、解析、Cookie、フォーム、iframe、
-  ユーザーコンテンツの取り込みもありません。
-- 永続化されるのは `localStorage` の言語選択だけです。
+- 同一オリジンの素材のみを読み込みます。バックエンド、解析、Cookie はなく、保存内容を送信しません。
 - 外部の事例・ライセンスリンクは明示的なクリック後にのみ開き、`rel="noopener noreferrer"` を
   使います。
 - 動的 HTML テンプレートは翻訳テキストをエスケープします。構造的な SVG 本体は信頼された静的
@@ -160,6 +169,9 @@ npm run audit
   でレスポンスヘッダーの CSP と `frame-ancestors 'none'` を追加してください。
 
 ## フォントとライセンス
+
+- WebGL モデル：[Three.js r169](https://github.com/mrdoob/three.js/tree/r169)（[MIT](assets/vendor/three/LICENSE)）。
+- SVG アイコン：[Lucide](https://github.com/lucide-icons/lucide)（lucide-static 0.468.0、lucide 1.8.0、[ISC と Feather の帰属表示](assets/vendor/lucide/LICENSE)）。
 
 **Inter** と **Noto Sans SC / JP / KR** のローカル WOFF2 サブセットを同梱しています。これらは
 SIL Open Font License 1.1 で提供されています。完全な帰属表示とライセンス本文:
@@ -177,5 +189,4 @@ Structure in Sevens』（Berrett-Koehler、2023）の第 2〜21 章を要約し�
 
 ## ブラウザ対応
 
-最新版の Chrome、Edge、Firefox、Safari。ES Modules、`localStorage`、現代的な
-CSS が必要です。一度読み込めばオフラインでも動作します。
+ES Modules と現代的な CSS が必要です。WebGL 2 とローカルストレージは任意です。Chrome と Edge でテストしています。

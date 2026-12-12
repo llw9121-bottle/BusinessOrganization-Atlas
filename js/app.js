@@ -3,7 +3,8 @@ import { applyStaticTranslations, setLanguageCode, t } from "./i18n/i18n.js";
 import { initNavigation, refreshNavigationLabel, showView } from "./ui/navigation.js";
 import { initAtlasView, renderAtlasView } from "./ui/atlas-view.js";
 import { initFormDetail, renderFormDetail } from "./ui/form-detail.js";
-import { initBridgeView, updateBridge } from "./ui/bridge-view.js";
+import { initBridgeView, restoreScenario, updateBridge } from "./ui/bridge-view.js";
+import { parseScenario } from "./data/scenarios.js";
 import { initCanvasView, renderCanvasView } from "./ui/canvas-view.js";
 import { initPatternView, renderPatternView } from "./ui/pattern-view.js";
 import { initDesignView, renderDesignView } from "./ui/design-view.js";
@@ -52,6 +53,11 @@ function applyLanguage(languageCode, persist = true) {
 }
 
 function currentViewFromHash() {
+    if (location.hash.startsWith('#bridge?')) {
+        const scenario = parseScenario(location.hash);
+        if (scenario) restoreScenario(scenario);
+        return 'bridge';
+    }
     const candidate = location.hash.replace("#", "");
     return VIEW_NAMES.includes(candidate) ? candidate : null;
 }

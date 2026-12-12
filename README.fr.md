@@ -12,7 +12,7 @@ pour qu'un autre modèle lui convienne ?
 
 - **Sans compte, sans backend, sans analytique.** Tous les calculs se font dans votre navigateur.
 - **Six langues.** English, 简体中文, 日本語, 한국어, Español et Français se changent instantanément.
-- **Sans compilation ni dépendance.** Uniquement HTML, CSS et ES Modules natifs.
+- **Sans compilation ni installation de paquets.** HTML, CSS, ES Modules et ressources locales.
 
 ## Visite guidée
 
@@ -61,17 +61,28 @@ PORT=9000 npm start
 
 Sous Windows PowerShell : `$env:PORT=9000; npm start`.
 
+## Outils du scénario et présentation
+
+Ouvrez **Outils du scénario** dans le premier chapitre. Le bouton près du titre du modèle lance la [présentation](assets/screenshots/presentation.png). Quittez avec Échap ou le même bouton. Si le plein écran est bloqué, le modèle est agrandi dans la page.
+
+![Outils du scénario](assets/screenshots/tools-fr.png)
+
+- Téléchargez la vue et la légende au format PNG. Avec **Imprimer / Enregistrer en PDF**, choisissez le PDF dans la fenêtre d’impression. Si A et B diffèrent, vous pouvez inclure la comparaison et les conseils.
+- Après `#bridge?`, le lien ne contient que les quatre choix et la vue principale ou alternative. Il exclut les noms et les autres scénarios. Partagez depuis un site accessible au destinataire, pas depuis `127.0.0.1`.
+- Nommez, enregistrez, restaurez ou supprimez plusieurs scénarios dans ce navigateur. Effacer les données du site supprime les archives. Le simulateur fonctionne sans stockage.
+- Hors ligne, servez le projet complet avec un serveur HTTP local. Un onglet déjà chargé reste utilisable, mais le rechargement distant n’est pas garanti. Une vue SVG interactive reste disponible pendant le chargement de Three.js ou en cas d’échec de WebGL. Test : `/?fallback=1#bridge`.
+
 ## Structure du projet
 
 ```text
 index.html                  Balisage sémantique et unique point d'entrée
 package.json                Scripts uniquement ; aucune dépendance d'exécution
 styles/                     Une feuille de style par couche ou par vue
-  fonts.css                 @font-face de neuf WOFF2 locales
+  fonts.css                 @font-face de 11 WOFF2 locales
   tokens.css                Variables de couleur, d'espacement et de typographie
   base.css                  Reset, styles par défaut, retour naturel des titres à la ligne
   layout.css                En-tête, navigation, sélecteur de langue, coque des vues
-  atlas.css ... overrides.css  Styles par vue, dans l'ordre source
+  atlas.css ... scenario-tools.css  Styles par vue et impression
 assets/fonts/               Sous-ensembles Inter et Noto Sans SC/JP/KR avec licences
 js/
   app.js                    Racine de composition : init, langue, routage par ancre
@@ -92,8 +103,7 @@ Les modules forment une chaîne de dépendances à sens unique :
 data  ->  i18n  ->  ui  ->  app.js
 ```
 
-- **`js/data/`** sont des modules feuilles. Ils exportent des objets simples et n'importent rien, ce qui
-  facilite les tests, les comparaisons et la réutilisation.
+- **`js/data/`** fournit des données et des fonctions pures indépendantes des vues.
 - **`js/i18n/`** détient la langue courante. Les clés de traduction sont exactement les chaînes anglaises
   d'origine du balisage et des données : l'anglais n'a donc pas besoin de table de correspondance et une
   traduction manquante retombe proprement sur l'anglais.
@@ -105,10 +115,8 @@ data  ->  i18n  ->  ui  ->  app.js
 
 Notes d'implémentation :
 
-- Les feuilles CSS sont chargées dans leur ordre de cascade d'origine. `responsive.css` et
-  `overrides.css` doivent rester en dernier.
-- La seule valeur persistée est la langue dans `localStorage` (`organization-atlas-language`). Les
-  échecs de lecture et d'écriture sont gérés.
+- Chargez `scenario-tools.css` après `overrides.css`.
+- `localStorage` conserve la langue et les scénarios enregistrés manuellement.
 - La navigation utilise `history.replaceState` : changer d'onglet n'accumule pas d'historique.
 - Les titres reviennent naturellement à la ligne selon la langue et la largeur. Les préférences de réduction des animations sont respectées.
 - L’atelier propose un exemple guidé Google Search, des blocs Canvas liés, une comparaison de scénarios et de deux formes organisationnelles. Ces états ne sont conservés que pendant la visite courante.
@@ -153,11 +161,11 @@ L'audit est sans dépendance et vérifie :
 - Que la palette de texte principale respecte le contraste WCAG AA (4.5:1) sur les trois fonds.
 - Que les six versions du README existent.
 
+Une fois le serveur lancé, avec Playwright installé pour les tests et Chrome disponible, exécutez `npm run test:tools`. Pour Edge, définissez `BROWSER_CHANNEL=msedge`.
+
 ## Sécurité et confidentialité
 
-- La page **n'effectue aucune requête réseau** et n'a ni backend, ni analytique, ni cookies, ni
-  formulaires, ni iframes, ni ingestion de contenu utilisateur.
-- La seule valeur persistée est la langue choisie dans `localStorage`.
+- Seules les ressources de même origine sont chargées. Ni backend, ni suivi, ni cookies. Les archives ne sont pas envoyées.
 - Les liens externes de cas et de licences ne s'ouvrent qu'après un clic explicite et utilisent
   `rel="noopener noreferrer"`.
 - Les modèles HTML dynamiques échappent le texte traduit. Les corps SVG structurels restent des données
@@ -166,6 +174,9 @@ L'audit est sans dépendance et vérifie :
   ajoutez une CSP en en-tête de réponse et `frame-ancestors 'none'` sur le serveur web ou le CDN.
 
 ## Polices et licences
+
+- Modèles WebGL : [Three.js r169](https://github.com/mrdoob/three.js/tree/r169), [MIT](assets/vendor/three/LICENSE).
+- Icônes SVG : [Lucide](https://github.com/lucide-icons/lucide) (lucide-static 0.468.0, lucide 1.8.0), [ISC et attribution Feather](assets/vendor/lucide/LICENSE).
 
 La page embarque des sous-ensembles WOFF2 locaux d'**Inter** et de **Noto Sans SC / JP / KR**. Ces
 polices sont sous SIL Open Font License 1.1. Attribution complète et texte de licence :
@@ -184,5 +195,4 @@ clients.
 
 ## Navigateurs pris en charge
 
-Versions actuelles de Chrome, Edge, Firefox et Safari. L'application nécessite les ES Modules,
-`localStorage` et un CSS moderne ; elle fonctionne hors ligne une fois chargée.
+Les ES Modules et un CSS moderne sont requis. WebGL 2 et le stockage local sont facultatifs. Les tests utilisent Chrome et Edge.

@@ -11,7 +11,7 @@
 
 - **계정 없음, 백엔드 없음, 분석 없음.** 모든 계산은 브라우저 안에서 이루어집니다.
 - **6개 언어.** English, 简体中文, 日本語, 한국어, Español, Français를 즉시 전환할 수 있습니다.
-- **빌드 없음, 의존성 없음.** 순수 HTML, CSS, 네이티브 ES Modules만 사용합니다.
+- **빌드와 추가 설치 불필요.** HTML, CSS, ES Modules와 내장 리소스를 사용합니다.
 
 ## 둘러보기
 
@@ -59,17 +59,28 @@ PORT=9000 npm start
 
 Windows PowerShell에서는 `$env:PORT=9000; npm start`로 입력합니다.
 
+## 시나리오 도구와 발표
+
+첫 장에서 **시나리오 도구**를 엽니다. 모델 제목 옆의 확대 버튼으로 [전체 화면 발표](assets/screenshots/presentation.png)를 시작하고 같은 버튼이나 Esc로 종료합니다. 전체 화면을 지원하지 않으면 페이지 안에서 확대합니다.
+
+![시나리오 도구](assets/screenshots/tools-ko.png)
+
+- 현재 시점과 역할 범례를 PNG로 다운로드합니다. **인쇄 / PDF 저장**을 누른 뒤 인쇄 창에서 PDF 저장을 선택하세요. A와 B가 다르면 비교표와 조언을 포함할 수 있습니다.
+- 링크의 `#bridge?` 뒤에는 네 가지 선택과 기본 또는 대안 모델 여부만 담깁니다. 저장 이름과 비교 기준 A는 포함되지 않습니다. 공유 시 `127.0.0.1` 대신 상대방도 접근할 수 있는 사이트를 사용하세요.
+- 여러 시나리오에 이름을 붙여 이 브라우저에 저장하고 복원하거나 삭제할 수 있습니다. 사이트 데이터를 지우면 저장 목록도 사라집니다. 저장소가 차단돼도 시뮬레이션은 가능합니다.
+- 오프라인에서는 전체 프로젝트를 로컬 HTTP 서버로 실행하세요. 열린 탭은 계속 작동하지만 원격 페이지를 다시 불러오는 것은 보장되지 않습니다. Three.js가 로드 중이거나 WebGL을 사용할 수 없으면 SVG로 조작합니다. 확인 경로: `/?fallback=1#bridge`.
+
 ## 프로젝트 구조
 
 ```text
 index.html                  시맨틱 마크업과 유일한 진입점
 package.json                스크립트만 포함. 런타임 의존성 없음
 styles/                     레이어 또는 뷰별 스타일시트
-  fonts.css                 로컬 WOFF2 9종의 @font-face
+  fonts.css                 로컬 WOFF2 파일 11개의 @font-face
   tokens.css                색상·간격·타이포그래피 변수
   base.css                  리셋, 문서 기본값, 제목 자연 줄바꿈
   layout.css                헤더, 내비게이션, 언어 선택기, 뷰 셸
-  atlas.css ... overrides.css  뷰별 스타일 (소스 순서 유지)
+  atlas.css ... scenario-tools.css  뷰별 스타일과 인쇄 설정
 assets/fonts/               Inter, Noto Sans SC/JP/KR 서브셋과 라이선스
 js/
   app.js                    구성 루트: 초기화, 언어 제어, 해시 라우팅
@@ -90,8 +101,7 @@ scripts/
 data  ->  i18n  ->  ui  ->  app.js
 ```
 
-- **`js/data/`** 는 리프 모듈입니다. 일반 객체만 내보내고 아무것도 가져오지 않아 테스트, 비교,
-  재사용이 쉽습니다.
+- **`js/data/`** 는 뷰에 의존하지 않는 데이터와 순수 함수를 제공합니다.
 - **`js/i18n/`** 이 현재 언어를 소유합니다. 번역 키는 마크업과 데이터에서 쓰는 영어 원문 그대로이므로
   영어용 조회 표가 필요 없고, 번역이 없으면 안전하게 영어로 대체됩니다.
 - **`js/ui/`** 는 뷰마다 하나의 모듈입니다. 각 모듈이 상태를 소유하고 `renderXView()`와
@@ -102,10 +112,8 @@ data  ->  i18n  ->  ui  ->  app.js
 
 구현 세부 사항:
 
-- CSS는 원래 캐스케이드 순서로 불러옵니다. `responsive.css`와 `overrides.css`는 반드시 마지막에
-  있어야 합니다.
-- 유일하게 저장되는 값은 `localStorage`의 언어 설정(`organization-atlas-language`)입니다. 읽기와
-  쓰기 실패도 처리합니다.
+- `scenario-tools.css`는 `overrides.css` 뒤에 불러옵니다.
+- `localStorage`에 언어 설정과 직접 저장한 시나리오를 보관합니다.
 - 내비게이션은 `history.replaceState`를 사용하므로 탭 전환으로 브라우저 기록이 쌓이지 않습니다.
 - 제목은 언어와 화면 너비에 맞춰 자연스럽게 줄바꿈되며 동작 줄이기 설정을 지원합니다.
 - Google 검색 안내 사례, Canvas 블록 연결, 시나리오 비교, 두 조직 형태 비교를 제공합니다. 사례와 비교 상태는 현재 페이지 방문 중에만 유지됩니다.
@@ -146,11 +154,11 @@ npm run audit
 - 주요 텍스트 색상이 세 가지 배경 모두에서 WCAG AA 대비(4.5:1)를 충족한다.
 - 6개 언어 README가 모두 존재한다.
 
+서버를 실행하고 테스트용 Playwright와 Chrome을 준비한 다음 `npm run test:tools`를 실행합니다. Edge에서는 `BROWSER_CHANNEL=msedge`를 설정합니다.
+
 ## 안전과 개인정보
 
-- 페이지는 **어떤 네트워크 요청도 하지 않으며** 백엔드, 분석, 쿠키, 폼, iframe, 사용자 콘텐츠
-  수집이 없습니다.
-- 저장되는 값은 `localStorage`의 언어 선택뿐입니다.
+- 동일 출처의 리소스만 불러옵니다. 백엔드, 분석, 쿠키가 없으며 저장한 시나리오를 전송하지 않습니다.
 - 외부 사례·라이선스 링크는 사용자가 직접 클릭한 뒤에만 열리며 `rel="noopener noreferrer"`를
   사용합니다.
 - 동적 HTML 템플릿은 번역 텍스트를 이스케이프합니다. 구조적 SVG 본문은 신뢰된 정적 소스
@@ -159,6 +167,9 @@ npm run audit
   CSP와 `frame-ancestors 'none'`을 추가하세요.
 
 ## 폰트와 라이선스
+
+- WebGL 모델: [Three.js r169](https://github.com/mrdoob/three.js/tree/r169) ([MIT](assets/vendor/three/LICENSE)).
+- SVG 아이콘: [Lucide](https://github.com/lucide-icons/lucide) (lucide-static 0.468.0, lucide 1.8.0, [ISC 및 Feather 저작자 표시](assets/vendor/lucide/LICENSE)).
 
 **Inter**와 **Noto Sans SC / JP / KR**의 로컬 WOFF2 서브셋을 포함합니다. 모두 SIL Open Font
 License 1.1로 제공됩니다. 전체 저작자 표시와 라이선스 본문:
@@ -176,5 +187,4 @@ License 1.1로 제공됩니다. 전체 저작자 표시와 라이선스 본문:
 
 ## 브라우저 지원
 
-최신 Chrome, Edge, Firefox, Safari. ES Modules, `localStorage`, 현대적 CSS가
-필요합니다. 한 번 로드한 뒤에는 오프라인에서도 동작합니다.
+ES Modules와 최신 CSS가 필요합니다. WebGL 2와 로컬 저장소는 선택 사항입니다. Chrome과 Edge에서 테스트합니다.

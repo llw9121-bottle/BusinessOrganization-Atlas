@@ -1,4 +1,5 @@
 import { createInspector, renderInspector } from "./model-inspector.js";
+import { initScenarioTools, updatePresentationButton } from './scenario-tools.js';
 import { forms } from "../data/forms.js";
 import { forces } from "../data/forces.js";
 import { loadPreset } from "./lab-view.js";
@@ -270,7 +271,11 @@ function adjustmentAdvice(a, b, changes) {
 function renderScenarioComparison() {
     const panel = document.getElementById("scenario-comparison");
     panel.hidden = !savedScenario;
-    document.getElementById("bridge-clear").hidden = !savedScenario;
+    document.querySelector('.comparison-baseline').hidden = !savedScenario;
+    if (savedScenario) {
+        document.getElementById('baseline-name').textContent =
+            `A · ${t('Saved scenario')}: ${t(forms[savedScenario.primary].name)}`;
+    }
     document.getElementById("bridge-compare").hidden = !savedScenario;
     document.getElementById("bridge-save").hidden = Boolean(savedScenario);
     const changes = savedScenario && bridgeGroupOrder.filter(group => savedScenario.selection[group] !== bridgeSelection[group]);
@@ -294,7 +299,10 @@ function renderInspection() {
     });
     modelRenderer ??= createInspector(document.querySelector("#view-bridge .scenario-figure"));
     renderInspector(modelRenderer, key);
-    document.getElementById("bridge-plain").textContent = t(formLearning[key].plain);
+    updatePresentationButton();
+    const conclusion = t(formLearning[key].plain);
+    document.getElementById("bridge-plain").textContent = conclusion;
+    document.querySelector('.stage-conclusion').textContent = conclusion;
     document.getElementById("bridge-dominant").textContent = t(form.dominant);
     document.getElementById("bridge-anchor").textContent = t(form.anchor);
     document.getElementById("bridge-power").textContent = t(form.power);
@@ -331,7 +339,9 @@ function renderChange() {
 
 export function updateBridge() {
     const activeBridgePreset = matchingBridgePreset();
-    document.getElementById("scenario-preset-select").value = activeBridgePreset ?? "";
+    const presetSelect = document.getElementById("scenario-preset-select");
+    presetSelect.value = activeBridgePreset ?? "";
+    presetSelect.previousElementSibling.textContent = t(bridgePresets[activeBridgePreset]?.label ?? 'Custom scenario');
     document.querySelectorAll("[data-bridge-preset]").forEach((button) => {
         button.setAttribute("aria-pressed", String(button.dataset.bridgePreset === activeBridgePreset));
     });
@@ -375,7 +385,7 @@ export function updateBridge() {
 }
 
 // Only direct edits create an undo step. Cases and lessons start a fresh scenario.
-function setScenario(selection, remember = false) {
+function setScenario(selection, remember = false, view = 'primary') {
     document.getElementById('case-disclaimer').hidden = true;
     const changed = bridgeGroupOrder.some((group) => selection[group] !== bridgeSelection[group]);
     if (remember && !changed) {
@@ -384,9 +394,14 @@ function setScenario(selection, remember = false) {
         return;
     }
     previousScenario = remember ? currentResult : null;
-    modelView = "primary";
+    modelView = view;
     Object.assign(bridgeSelection, selection);
     updateBridge();
+}
+
+export function restoreScenario({ selection, view }) {
+    setScenario(selection, false, view);
+    modelRenderer.resetInspection();
 }
 
 export function applyBridgePreset(presetKey) {
@@ -409,6 +424,7 @@ export function editBridgeChoice(group, value) {
 }
 
 export function initBridgeView() {
+    initScenarioTools(() => ({ result: currentResult, view: modelView, renderer: modelRenderer }), restoreScenario);
     const picker = document.getElementById("scenario-preset-select");
     for (const [key, preset] of Object.entries(bridgePresets)) {
         picker.add(new Option(preset.label, key));

@@ -10,7 +10,7 @@ const html = readFileSync(indexPath, "utf8");
 
 const EXPECTED_STYLESHEETS = [
     "fonts", "tokens", "base", "layout", "atlas", "forms", "lab", "bridge", "canvas",
-    "patterns", "design", "cases", "about", "transitions", "footer", "responsive", "overrides"
+    "patterns", "design", "cases", "about", "transitions", "footer", "responsive", "overrides", "scenario-tools"
 ].map((name) => `styles/${name}.css`);
 
 const EXPECTED_FONTS = [
@@ -59,6 +59,12 @@ for (const stylesheet of stylesheetLinks) {
     assert.ok(existsSync(resolve(projectRoot, stylesheet)), `Missing stylesheet: ${stylesheet}`);
 }
 assert.match(html, /<link\s+rel="icon"\s+href="assets\/favicon\.svg"/, "Expected the local favicon.");
+for (const [, path] of html.matchAll(/<(?:img|link|script)\b[^>]*?\b(?:src|href)="([^"]+)"/g)) {
+    assert.ok(statSync(resolve(projectRoot, path)).size > 0, `Missing local resource: ${path}`);
+}
+for (const library of ['three', 'lucide']) {
+    assert.ok(statSync(resolve(projectRoot, `assets/vendor/${library}/LICENSE`)).size > 0);
+}
 
 // --- Fonts and stylesheet assets ---------------------------------------
 for (const fontPath of EXPECTED_FONTS) {
@@ -73,7 +79,7 @@ for (const stylesheet of stylesheetLinks) {
     const css = readFileSync(absolutePath, "utf8");
     for (const match of css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) {
         const target = match[1];
-        if (/^(?:data:|https?:|#)/i.test(target)) continue;
+        if (/^(?:data:|#)/i.test(target)) continue;
         const assetPath = resolve(dirname(absolutePath), target);
         assert.ok(existsSync(assetPath), `${stylesheet} references a missing asset: ${target}`);
     }
@@ -113,6 +119,9 @@ const graph = new Map();
 
 for (const file of jsFiles) {
     const source = readFileSync(file, "utf8");
+    for (const [, asset] of source.matchAll(/["'`](assets\/vendor\/[\w./-]+\.svg)["'`]/g)) {
+        assert.ok(statSync(resolve(projectRoot, asset)).size > 0, `Missing icon: ${asset}`);
+    }
     const syntaxCheck = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
     assert.equal(syntaxCheck.status, 0, `Syntax error in ${relative(projectRoot, file)}:\n${syntaxCheck.stderr}`);
 

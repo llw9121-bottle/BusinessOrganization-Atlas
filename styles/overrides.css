@@ -395,12 +395,12 @@ button, .studio-button { transition: background 160ms ease, color 160ms ease, bo
 /* Canvas: a load-case specification table. */
 .canvas-learning-layout { gap: 2rem; }
 .canvas-zones { border: 0; gap: .3rem; }
-.canvas-zone { border: 0; padding: .6rem; border-radius: var(--radius-sm); font-size: .6875rem; text-transform: uppercase; letter-spacing: .05em; font-family: var(--mono); }
+.canvas-zone { border: 0; padding: .6rem; border-radius: var(--radius-sm); font-size: .75rem; text-transform: uppercase; letter-spacing: 0; font-family: var(--mono); }
 .canvas-zone.is-active { color: var(--accent-deep); background: var(--accent-soft); }
 .bmc-board { background: transparent; gap: .5rem; padding: 0; }
 .bmc-block { border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem .75rem; }
 .bmc-block strong { font-size: .9375rem; line-height: 1.35; }
-.bmc-block span { font-size: .6875rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-family: var(--mono); }
+.bmc-block span { font-size: .75rem; text-transform: uppercase; letter-spacing: 0; color: var(--muted); font-family: var(--mono); }
 .bmc-block.is-connected { background: var(--accent-soft); border-color: var(--accent); }
 .bmc-block.is-connected::after { content: "↔"; display: block; color: var(--accent-deep); margin-top: .5rem; }
 .bmc-block[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--light); }

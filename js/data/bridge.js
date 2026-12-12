@@ -119,6 +119,7 @@ export const bridgeGroups = {
 export const bridgePresets = {
   unbundled: {
     label: "Unbundled businesses",
+    rationale: "The case favors divisions over professional teams because each business needs its own budget and targets.",
     selection: { customer: "segmented", value: "expertise", economics: "recurring", boundary: "mixed" },
     primary: "divisional",
     adjacent: "professional",
@@ -146,6 +147,7 @@ export const bridgePresets = {
   },
   free: {
     label: "FREE / cross-subsidy",
+    rationale: "The case also considers a community to give non-paying participants a voice in resource decisions.",
     selection: { customer: "mass", value: "access_network", economics: "free_subsidy", boundary: "mixed" },
     primary: "programmed",
     adjacent: "community",
@@ -155,6 +157,7 @@ export const bridgePresets = {
   },
   open: {
     label: "Open model",
+    rationale: "The case also considers a community because contributors need shared rules for using their work.",
     selection: { customer: "niche", value: "novelty", economics: "outcome_sharing", boundary: "open" },
     primary: "project",
     adjacent: "community",

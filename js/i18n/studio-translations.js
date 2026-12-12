@@ -1,6 +1,11 @@
 // English source, followed by Chinese, Japanese, Korean, Spanish, and French.
 // Keeping the new learning vocabulary together makes coverage review explicit.
 const rows = [
+    ["Case interpretation", "案例解读", "事例の解釈", "사례 해석", "Interpretación del caso", "Interprétation du cas"],
+    ["Rule scores · sum of four choices", "规则得分 · 四项选择相加", "ルール得点 · 4 項目の合計", "규칙 점수 · 네 가지 선택의 합계", "Puntuación por reglas · suma de las cuatro opciones", "Scores selon les règles · somme des quatre choix"],
+    ["The case favors divisions over professional teams because each business needs its own budget and targets.", "案例优先推荐事业部制而非专业型，因为各业务需要独立的预算和目标。", "事業ごとに予算と目標が異なるため、この事例では専門家チームより事業部制を優先します。", "각 사업에 독립적인 예산과 목표가 필요해 이 사례는 전문가 팀보다 사업부제를 우선합니다.", "El caso prioriza las divisiones frente a los equipos profesionales porque cada negocio requiere su propio presupuesto y objetivos.", "Ce cas privilégie les divisions plutôt que les équipes professionnelles, car chaque activité a besoin de son propre budget et de ses objectifs."],
+    ["The case also considers a community to give non-paying participants a voice in resource decisions.", "案例将共同体列为候选，让免费参与者也能对资源分配发表意见。", "無料参加者も資源配分に意見を出せるように、共同体も候補とします。", "무료 참여자도 자원 배분에 의견을 낼 수 있도록 공동체를 대안으로 봅니다.", "El caso también considera una comunidad para dar voz a quienes no pagan en el reparto de recursos.", "Le cas envisage aussi une communauté pour donner voix aux participants non payants dans la répartition des ressources."],
+    ["The case also considers a community because contributors need shared rules for using their work.", "案例将共同体列为候选，因为贡献者需要共同约定成果的使用规则。", "成果の利用に共通のルールが必要なため、共同体も候補とします。", "기여자에게 성과물 이용에 관한 공통 규칙이 필요해 공동체도 고려합니다.", "El caso también considera una comunidad porque los colaboradores necesitan reglas comunes sobre el uso de su trabajo.", "Le cas envisage aussi une communauté, car les contributeurs ont besoin de règles communes pour utiliser leurs travaux."],
     ["2D fallback view", "二维降级视图", "2D フォールバック表示", "2D 대체 보기", "Vista 2D de respaldo", "Vue 2D de secours"],
     ["Chief", "负责人", "トップ", "최고 책임자", "Dirección", "Direction"],
     ["Coordinators", "协调者", "コーディネーター", "조정자", "Coordinadores", "Coordinateurs"],

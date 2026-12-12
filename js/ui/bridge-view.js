@@ -45,6 +45,7 @@ function calculateBridgeMatches() {
         .sort((a, b) => b[1] - a[1] || bridgeMatchForms.indexOf(a[0]) - bridgeMatchForms.indexOf(b[0]))
         .map(([formKey, value]) => ({ formKey, value }));
     return {
+        ranked: ordered.slice(0, 3),
         primary: ordered[0].formKey,
         adjacent: ordered[1].formKey,
         spread: ordered[0].value - ordered[1].value
@@ -92,10 +93,11 @@ function structureResolutionSvg(ranked, maxScore) {
         .map((item, index) => {
             const { formKey, value } = item;
             const slotY = slotYs[index];
-            const barW = Math.max(8, Math.round(130 * value / maxScore));
+            const barW = Math.round(130 * value / maxScore);
+            const rank = ranked.findIndex((item) => item.value === value) + 1;
             return `<g class="frame-slot ${stateOf(index)}">` +
                 `<rect class="slot-frame" x="150" y="${slotY}" width="238" height="${slotH}" rx="4"/>` +
-                `<text class="rank" x="166" y="${slotY + 26}" text-anchor="middle">${index + 1}</text>` +
+                `<text class="rank" x="166" y="${slotY + 26}" text-anchor="middle">${rank}</text>` +
                 `<g class="frame-glyph" transform="translate(180, ${slotY + 6}) scale(0.14)">${diagrams[formKey]}</g>` +
                 `<rect class="score-track" x="252" y="${slotY + 20}" width="130" height="4"/>` +
                 `<rect class="score-fill" x="252" y="${slotY + 20}" width="${barW}" height="4"/>` +
@@ -103,8 +105,7 @@ function structureResolutionSvg(ranked, maxScore) {
         })
         .join("");
 
-    return `<svg class="structure-resolution" viewBox="0 0 400 220" role="img" aria-label="Structural resolution">` +
-        `<title>Structural resolution</title>` +
+    return `<svg class="structure-resolution" viewBox="0 0 400 220" aria-hidden="true">` +
         `<path class="reaction-member" d="M106 40 V172"/>` +
         memberNodes +
         loads +
@@ -113,21 +114,14 @@ function structureResolutionSvg(ranked, maxScore) {
         `</svg>`;
 }
 
-function renderStructureResolution(primary, adjacent) {
+function renderStructureResolution(ranked, presetKey) {
     const container = document.getElementById("bridge-structure-diagram");
-    if (!container) return;
-    const scores = Object.fromEntries(bridgeMatchForms.map((formKey) => [formKey, 0]));
-    bridgeGroupOrder.forEach((group) => {
-        Object.entries(selectedBridgeOption(group).supports || {}).forEach(([formKey, value]) => {
-            if (scores[formKey] !== undefined) scores[formKey] += value;
-        });
-    });
-    const rest = bridgeMatchForms
-        .filter((formKey) => formKey !== primary && formKey !== adjacent)
-        .sort((a, b) => scores[b] - scores[a]);
-    const ranked = [primary, adjacent, ...rest].slice(0, 3).map((formKey) => ({ formKey, value: scores[formKey] }));
-    const maxScore = Math.max(1, ...ranked.map((item) => item.value));
-    container.innerHTML = structureResolutionSvg(ranked, maxScore);
+    const reason = bridgePresets[presetKey]?.rationale;
+    const scores = ranked.map(({ formKey, value }) =>
+        `<li>${escapeHtml(t(forms[formKey].name))}: ${value}</li>`).join("");
+    container.innerHTML = (reason ? `<p>${escapeHtml(t(reason))}</p>` : "") +
+        `<h4>${escapeHtml(t("Rule scores · sum of four choices"))}</h4>` +
+        structureResolutionSvg(ranked, Math.max(1, ranked[0].value)) + `<ul>${scores}</ul>`;
 }
 
 function renderScenarioComparison() {
@@ -256,9 +250,9 @@ export function updateBridge() {
     currentResult = { primary, adjacent, selection: { ...bridgeSelection }, tension: tensions[0], summary: preset?.summary || profile.fit };
     document.getElementById("bridge-primary").textContent = t(forms[primary].name);
     document.getElementById("bridge-adjacent").textContent = t(forms[adjacent].name);
-    document.getElementById("bridge-fit-state").textContent = t(fitState);
+    document.getElementById("bridge-fit-state").textContent = preset ? `${t("Case interpretation")} · ${t(fitState)}` : t(fitState);
     document.getElementById("bridge-fit-summary").textContent = t(currentResult.summary);
-    renderStructureResolution(primary, adjacent);
+    renderStructureResolution(calculated.ranked, activeBridgePreset);
     document.getElementById("bridge-tension-list").innerHTML = tensions.map((tension) => `
         <article class="bridge-tension">
           <h3>${escapeHtml(t(tension.title))}</h3>

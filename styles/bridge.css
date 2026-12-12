@@ -211,6 +211,8 @@
 .scenario-analysis h3 { font-size: 1.125rem; font-weight: 500; }
 .scenario-analysis p { margin-top: .5rem; }
 .scenario-analysis .structure-resolution { max-height: 200px; }
+.bridge-structure h4 { margin: .75rem 0 0; color: var(--teal); }
+.bridge-structure ul { margin: 0 0 .75rem; padding: 0; list-style: none; font-size: .875rem; line-height: 1.6; }
 .scenario-disclaimer { color: var(--muted); font-size: .8125rem; margin-top: var(--space-4); }
 @media (max-width: 1150px) {
     .scenario-workbench > * { padding: var(--space-4); }

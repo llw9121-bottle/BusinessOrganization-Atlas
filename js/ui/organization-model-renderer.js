@@ -1,4 +1,3 @@
-import * as THREE from "../../assets/vendor/three/three.module.min.js";
 import { organizationModels, unitRole } from "../data/organization-models.js";
 import { structureSvg } from "../core/html.js";
 
@@ -12,12 +11,6 @@ function cssColor(name, fallback) {
     if (typeof document === "undefined") return fallback;
     const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
     return value || fallback;
-}
-
-function canUseWebGL() {
-    if (new URLSearchParams(location.search).get("fallback") === "1") return false;
-    const canvas = document.createElement("canvas");
-    return Boolean(canvas.getContext("webgl2") || canvas.getContext("webgl"));
 }
 
 function setMaterialState(mesh, activeRole) {
@@ -46,19 +39,35 @@ export class OrganizationModelRenderer {
         this.drag = null;
         this.raf = 0;
         this.resizeObserver = null;
-        this.isFallback = !canUseWebGL();
+        this.isFallback = true;
+        this.section = viewport.closest(".view");
+        this.onVisibility = () => {
+            if (this.visible) this.resize();
+            else this.stopDrawing();
+        };
 
         this.bindControls();
-        if (!this.isFallback) this.initThree();
+        if (new URLSearchParams(location.search).get("fallback") !== "1") this.initThree();
     }
 
-    initThree() {
+    get visible() {
+        return !document.hidden && !this.section.hidden;
+    }
+
+    async initThree() {
         try {
+            const THREE = await import("../../assets/vendor/three/three.module.min.js");
+            if (this.disposed) return;
+            const canvas = document.createElement("canvas");
+            const context = canvas.getContext("webgl2", { alpha: true, antialias: true });
+            if (!context) return;
+            this.three = THREE;
             this.scene = new THREE.Scene();
             this.camera = new THREE.PerspectiveCamera(28, 1, .1, 100);
             this.camera.position.set(10.8, 8.1, 13.6);
             this.camera.lookAt(0, 1.35, 0);
-            this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "high-performance" });
+            this.renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
+            canvas.addEventListener("webglcontextlost", () => this.useFallback(), { once: true });
             this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
             this.renderer.setClearColor(0x000000, 0);
             this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -78,18 +87,24 @@ export class OrganizationModelRenderer {
             this.scene.add(grid);
             this.modelGroup = new THREE.Group();
             this.scene.add(this.modelGroup);
+            this.isFallback = false;
+            this.render(this.modelKey, this.content);
             this.tools.hidden = false;
-            this.roles.hidden = false;
+            document.addEventListener("visibilitychange", this.onVisibility);
+            document.addEventListener("atlas:view-change", this.onVisibility);
             this.resizeObserver = new ResizeObserver(() => this.resize());
             this.resizeObserver.observe(this.viewport);
             this.resize();
-            this.animate();
-        } catch (error) {
-            this.isFallback = true;
-            this.renderer = null;
-            this.tools.hidden = true;
-            this.roles.hidden = true;
+        } catch {
+            this.useFallback();
         }
+    }
+
+    useFallback() {
+        this.dispose();
+        this.isFallback = true;
+        this.autoRotate = false;
+        this.renderFallback();
     }
 
     bindControls() {
@@ -98,6 +113,7 @@ export class OrganizationModelRenderer {
             const button = this.tools.querySelector("#model-rotate");
             button.setAttribute("aria-pressed", String(this.autoRotate));
             this.tools.classList.toggle("is-rotating", this.autoRotate);
+            this.requestDraw();
         });
         this.tools.querySelector("#model-in")?.addEventListener("click", () => this.setZoom(this.zoom + .12));
         this.tools.querySelector("#model-out")?.addEventListener("click", () => this.setZoom(this.zoom - .12));
@@ -125,6 +141,7 @@ export class OrganizationModelRenderer {
         ["pointerup", "pointercancel"].forEach((eventName) => this.viewport.addEventListener(eventName, () => {
             this.drag = null;
             this.renderer?.domElement.classList.remove("is-dragging");
+            if (this.autoRotate) this.requestDraw();
         }));
         this.viewport.addEventListener("wheel", (event) => {
             if (this.isFallback) return;
@@ -137,6 +154,7 @@ export class OrganizationModelRenderer {
         this.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value));
         if (this.camera) this.camera.zoom = this.zoom;
         this.camera?.updateProjectionMatrix();
+        this.requestDraw();
     }
 
     resetView() {
@@ -152,15 +170,17 @@ export class OrganizationModelRenderer {
     applyRotation() {
         if (!this.modelGroup) return;
         this.modelGroup.rotation.set(this.rotation.x, this.rotation.y, 0);
+        this.requestDraw();
     }
 
     resize() {
-        if (!this.renderer || !this.camera) return;
+        if (!this.renderer || !this.visible) return;
         const width = Math.max(1, this.viewport.clientWidth);
         const height = Math.max(1, this.viewport.clientHeight);
         this.renderer.setSize(width, height, false);
         this.camera.aspect = width / height;
         this.camera.updateProjectionMatrix();
+        this.requestDraw();
     }
 
     clearModel() {
@@ -188,6 +208,7 @@ export class OrganizationModelRenderer {
         const text = this.activeRole === null ? caption : `${roles[this.activeRole]}: ${description[this.activeRole]}`;
         this.caption.textContent = this.isFallback ? `${text} · ${fallbackCaption}` : text;
         this.nodeMeshes.forEach((mesh) => setMaterialState(mesh, this.activeRole));
+        this.requestDraw();
     }
 
     renderFallback() {
@@ -212,6 +233,7 @@ export class OrganizationModelRenderer {
         }
         this.renderer.domElement.setAttribute("aria-label", content.canvasLabel);
         if (!changed && this.nodeMeshes.length) return this.updateRole();
+        const THREE = this.three;
         const model = organizationModels[modelKey];
         this.viewport.classList.remove("is-fallback");
         this.clearModel();
@@ -243,20 +265,37 @@ export class OrganizationModelRenderer {
         this.updateRole();
     }
 
-    animate() {
-        if (!this.renderer) return;
-        if (this.autoRotate && !this.drag) {
-            this.rotation.y += .0035;
-            this.applyRotation();
-        }
-        this.renderer.render(this.scene, this.camera);
-        this.raf = requestAnimationFrame(() => this.animate());
+    requestDraw() {
+        if (!this.renderer || this.raf || !this.visible) return;
+        this.raf = requestAnimationFrame(() => {
+            this.raf = 0;
+            if (!this.visible) return;
+            if (this.autoRotate && !this.drag) {
+                this.rotation.y += .0035;
+                this.applyRotation();
+            }
+            this.renderer.render(this.scene, this.camera);
+        });
+    }
+
+    stopDrawing() {
+        cancelAnimationFrame(this.raf);
+        this.raf = 0;
+        this.drag = null;
+        this.renderer?.domElement.classList.remove("is-dragging");
     }
 
     dispose() {
-        cancelAnimationFrame(this.raf);
+        this.disposed = true;
+        this.stopDrawing();
+        document.removeEventListener("visibilitychange", this.onVisibility);
+        document.removeEventListener("atlas:view-change", this.onVisibility);
         this.resizeObserver?.disconnect();
         this.clearModel();
         this.renderer?.dispose();
+        this.renderer = null;
+        this.scene = null;
+        this.modelGroup = null;
+        this.camera = null;
     }
 }

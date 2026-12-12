@@ -108,7 +108,7 @@ const prohibitedScriptPatterns = [
     [/\b(?:indexedDB|document\.cookie)\b/, "persistent data API"]
 ];
 
-const importPattern = /^\s*import\s+(?:[^'"]*?\s+from\s+)?["']([^"']+)["']/gm;
+const importPattern = /(?:^\s*import\s+(?:[^'"]*?\s+from\s+)?|\bimport\s*\(\s*)["']([^"']+)["']/gm;
 const graph = new Map();
 
 for (const file of jsFiles) {

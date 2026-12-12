@@ -1,4 +1,4 @@
-import { t } from '../i18n/i18n.js';
+import { labelSeparator, t } from '../i18n/i18n.js';
 import { ROLE_COLORS } from './organization-model-renderer.js';
 
 export function modelTitle(renderer) {
@@ -67,8 +67,9 @@ export function buildReport({ renderer, view }, compare) {
         return block;
     };
     report.replaceChildren(element('h1', t('Scenario report')));
-    const formLabel = t(view === 'primary' ? 'Primary form' : 'Also consider');
-    const summary = section(formLabel + ': ' + renderer.content.label);
+    const primaryLabel = document.querySelector('[data-model-view="primary"] span').textContent;
+    const formLabel = view === 'primary' ? primaryLabel : t('Also consider');
+    const summary = section(formLabel + labelSeparator() + renderer.content.label);
     summary.className = 'report-summary';
     summary.append(element('p', value('bridge-plain')), element('strong', t('A small experiment to try')),
         element('p', value('bridge-experiment')));
@@ -79,7 +80,7 @@ export function buildReport({ renderer, view }, compare) {
         choices.append(row);
     }
     const rationale = section(value('bridge-fit-state'));
-    rationale.append(element('strong', `${t('Primary form')}: ${value('bridge-primary')} · ${t('Also consider')}: ${value('bridge-adjacent')}`),
+    rationale.append(element('strong', `${primaryLabel}${labelSeparator()}${value('bridge-primary')} · ${t('Also consider')}${labelSeparator()}${value('bridge-adjacent')}`),
         element('p', value('bridge-fit-summary')));
     for (const reason of document.querySelectorAll('#bridge-structure-diagram > p, #bridge-structure-diagram > h4, #bridge-structure-diagram > ul')) {
         rationale.append(reason.cloneNode(true));

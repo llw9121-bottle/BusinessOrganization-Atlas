@@ -8,6 +8,10 @@ import { showView } from "./navigation.js";
 import { createInspector, renderInspector } from "./model-inspector.js";
 
 let activeFormDetail = "personal";
+const chineseBookNames = {
+    personal: '个人事业型组织', programmed: '程序化机器型组织', professional: '专家聚合型组织',
+    project: '项目先锋型组织', divisional: '事业部制组织', community: '社群型组织', political: '政治角斗场'
+};
 let inspector;
 const signature = document.getElementById('detail-diagram');
 // Capture untranslated controls before Bridge attaches its canvas and node data.
@@ -39,7 +43,9 @@ function updateFormDetail(formKey) {
     activeFormDetail = formKey;
     const form = forms[formKey];
     const language = getLanguage();
-    document.getElementById("detail-number").textContent = `${t("Form")} ${form.number} / ${t(form.archetype)}`;
+    document.getElementById("detail-number").textContent = language === 'zh'
+        ? `形态 ${form.number} · 书中称“${chineseBookNames[formKey]}”`
+        : `${t("Form")} ${form.number} / ${t(form.archetype)}`;
     const chapterNumber = form.chapter.replace(/\D/g, "");
     document.querySelector("#view-forms .detail-topline span:last-child").textContent =
         language === "zh" ? `第 ${chapterNumber} 章` :

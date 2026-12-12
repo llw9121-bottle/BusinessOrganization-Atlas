@@ -8,15 +8,7 @@ export const localizedForceLabels = {
     Culture: "culture",
     Conflict: "conflict"
   },
-  zh: {
-    Consolidation: "凝聚力",
-    Efficiency: "效率",
-    Proficiency: "专业精湛",
-    Collaboration: "协作",
-    Separation: "分离",
-    Culture: "文化",
-    Conflict: "冲突"
-  },
+  zh: {},
   ja: {
     Consolidation: "統合",
     Efficiency: "効率",

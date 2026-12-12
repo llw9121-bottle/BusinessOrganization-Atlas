@@ -8,3 +8,8 @@ export const languageMeta = {
 };
 
 export const defaultLanguage = "en";
+
+export function browserLanguage(locale) {
+    const language = locale?.toLowerCase().split(/[-_]/, 1)[0];
+    return Object.hasOwn(languageMeta, language) ? language : defaultLanguage;
+}

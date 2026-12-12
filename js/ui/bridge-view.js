@@ -7,7 +7,7 @@ import { openChapter } from "./navigation.js";
 import { formLearning } from "../data/learning.js";
 import { modelProfiles } from "../data/model-profiles.js";
 import { bridgeGroups, bridgePresets, bridgeTensionRules, bridgeTrials } from "../data/bridge.js";
-import { applyStaticTranslations, t } from "../i18n/i18n.js";
+import { applyStaticTranslations, getLanguage, labelSeparator, sentenceSeparator, t } from "../i18n/i18n.js";
 import { escapeHtml } from "../core/html.js";
 import { diagrams } from "../data/diagrams.js";
 import { organizationModels, modelDelta, unitRole } from "../data/organization-models.js";
@@ -123,8 +123,10 @@ function structureResolutionSvg(ranked, maxScore) {
 function renderStructureResolution(ranked, presetKey) {
     const container = document.getElementById("bridge-structure-diagram");
     const reason = bridgePresets[presetKey]?.rationale;
-    const scores = ranked.map(({ formKey, value }) =>
-        `<li>${escapeHtml(t(forms[formKey].name))}: ${value}</li>`).join("");
+    const scores = ranked.map(({ formKey, value }) => {
+        const tied = getLanguage() === 'zh' && ranked.filter(item => item.value === value).length > 1;
+        return `<li>${escapeHtml(t(forms[formKey].name))}${labelSeparator()}${value}${tied ? `（${t('Tied')}）` : ''}</li>`;
+    }).join("");
     container.innerHTML = (reason ? `<p>${escapeHtml(t(reason))}</p>` : "") +
         `<h4>${escapeHtml(t("Rule scores · sum of four choices"))}</h4>` +
         structureResolutionSvg(ranked, Math.max(1, ranked[0].value)) + `<ul>${scores}</ul>`;
@@ -138,7 +140,7 @@ function comparisonTable(a, b) {
             const choices = bridgeGroupOrder.map(group => text(bridgeGroups[group].options[s.selection[group]].label));
             return `<strong>${text(bridgePresets[s.presetKey]?.label || "Custom scenario")}</strong>${choices.join(' · ')}`;
         }],
-        ["Organizational form", s => `<strong>${text(forms[s.primary].name)}</strong>${text("Also consider")}: ${text(forms[s.adjacent].name)}`],
+        ["Organizational form", s => `<strong>${text(forms[s.primary].name)}</strong>${text("Also consider")}${labelSeparator()}${text(forms[s.adjacent].name)}`],
         ["Decision making", s => text(forms[s.primary].power)],
         ["Coordination mechanism", s => text(forms[s.primary].coordination)],
         ["Main advantage", s => text(modelProfiles[s.primary].value)],
@@ -164,12 +166,12 @@ function describeDelta([a,b]) {
         rows.push([i ? 'Added units' : 'Removed units', exclusive.map(n => renderer.unitName(n))]);
         rows.push([i ? 'Added links' : 'Removed links', links.map(([x,y]) => {
             const report = model.reporting.some(([m,r]) => m === x && r === y);
-            return report ? `${renderer.unitName(y)} · ${t('Reports to')}: ${renderer.unitName(x)}`
+            return report ? `${renderer.unitName(y)} · ${t('Reports to')}${labelSeparator()}${renderer.unitName(x)}`
                 : `${renderer.unitName(x)} ↔ ${renderer.unitName(y)}`;
         })]);
     });
     const changes = rows.filter(([,items]) => items.length);
-    return `<details><summary>${changes.map(([label,items]) => `${text(label)}: ${items.length}`).join(' · ')}</summary>
+    return `<details><summary>${changes.map(([label,items]) => `${text(label)}${labelSeparator()}${items.length}`).join(' · ')}</summary>
         <dl>${changes.map(([label,items]) => `<div><dt>${text(label)}</dt><dd>${items.map(escapeHtml).join(' · ')}</dd></div>`).join('')}</dl></details>`;
 }
 
@@ -225,7 +227,7 @@ function renderModelPair(panel) {
         const caption = renderer.viewport.previousElementSibling;
         caption.querySelector('span').textContent = title;
         caption.querySelector('strong').textContent = form;
-        const label = `${title}: ${form}`;
+        const label = `${title}${labelSeparator()}${form}`;
         const model = organizationModels[scenario.primary];
         const other = organizationModels[(i ? savedScenario : currentResult).primary];
         renderer.render(scenario.primary, { label, canvasLabel: label, roles: model.roles.map(t),
@@ -262,7 +264,7 @@ function adjustmentAdvice(a, b, changes) {
             rows.push(row('Reporting lines', `A · ${reportingLines(before)}<br>B · ${reportingLines(after)}`));
         }
         rows.push(row('Collaboration', text(after.flow)));
-        rows.push(row('Management risk', owners.map(i => `<p>${text(after.roles[i])}: ${text(after.risks[i])}</p>`).join('')));
+        rows.push(row('Management risk', owners.map(i => `<p>${text(after.roles[i])}${labelSeparator()}${text(after.risks[i])}</p>`).join('')));
         rows.push(row('A small experiment to try', text(modelProfiles[b.primary].response)));
     }
     return `<section class="compare-advice"><h3>A → B · ${text('Organization design response')}</h3><dl>${rows.join('')}</dl></section>`;
@@ -274,7 +276,7 @@ function renderScenarioComparison() {
     document.querySelector('.comparison-baseline').hidden = !savedScenario;
     if (savedScenario) {
         document.getElementById('baseline-name').textContent =
-            `A · ${t('Saved scenario')}: ${t(forms[savedScenario.primary].name)}`;
+            `A · ${t('Saved scenario')}${labelSeparator()}${t(forms[savedScenario.primary].name)}`;
     }
     document.getElementById("bridge-compare").hidden = !savedScenario;
     document.getElementById("bridge-save").hidden = Boolean(savedScenario);
@@ -308,7 +310,7 @@ function renderInspection() {
     document.getElementById("bridge-power").textContent = t(form.power);
     document.getElementById("bridge-experiment").textContent = t(tension.response);
     document.getElementById("bridge-risk").textContent = t(tension.body ?? tension.tension);
-    document.getElementById("bridge-announcement").textContent = `${t(form.name)}. ${t(tension.response)}`;
+    document.getElementById("bridge-announcement").textContent = `${t(form.name)}${sentenceSeparator()}${t(tension.response)}`;
 }
 
 function renderChange() {
@@ -331,7 +333,7 @@ function renderChange() {
         const group = changed[0];
         const oldOption = bridgeGroups[group].options[previousScenario.selection[group]];
         const option = selectedBridgeOption(group);
-        impact.textContent = `${t(oldOption.label)} → ${t(option.label)}: ${t(option.insight)}`;
+        impact.textContent = `${t(oldOption.label)} → ${t(option.label)}${labelSeparator()}${t(option.insight)}`;
     } else {
         impact.textContent = t(currentResult.summary);
     }
@@ -357,6 +359,8 @@ export function updateBridge() {
 
     const calculated = calculateBridgeMatches();
     const preset = bridgePresets[activeBridgePreset];
+    document.querySelector('[data-model-view="primary"] span').textContent = getLanguage() === 'zh'
+        ? t(preset ? 'Case recommendation' : 'Based on your choices') : t('Primary form');
     const primary = preset?.primary ?? calculated.primary;
     const adjacent = preset?.adjacent ?? calculated.adjacent;
     const profile = modelProfiles[primary];
@@ -374,7 +378,7 @@ export function updateBridge() {
         <article class="bridge-tension">
           <h3>${escapeHtml(t(tension.title))}</h3>
           <p>${escapeHtml(t(tension.body))}</p>
-          <p class="response"><strong>${escapeHtml(t("Organization design response"))}:</strong> ${escapeHtml(t(tension.response))}</p>
+          <p class="response"><strong>${escapeHtml(t("Organization design response"))}${labelSeparator()}</strong>${escapeHtml(t(tension.response))}</p>
         </article>
       `).join("");
     document.getElementById("bridge-whatif-text").textContent = t(tensions[0].whatIf || profile.whatIf);

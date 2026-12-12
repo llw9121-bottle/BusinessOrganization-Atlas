@@ -26,6 +26,14 @@ export function t(source) {
     return translations[currentLanguage]?.strings?.[source] ?? source;
 }
 
+export function labelSeparator() {
+    return currentLanguage === 'zh' ? '：' : ': ';
+}
+
+export function sentenceSeparator() {
+    return currentLanguage === 'zh' ? '。' : '. ';
+}
+
 export function applyStaticTranslations(root = document) {
     const scope = root.nodeType === Node.DOCUMENT_NODE ? root.body : root;
     if (!scope) return;

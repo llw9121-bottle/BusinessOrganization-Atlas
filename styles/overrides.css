@@ -353,6 +353,52 @@ button, .studio-button { transition: background 160ms ease, color 160ms ease, bo
 .hero-stats { border: 1px solid var(--line-strong); border-radius: var(--radius); overflow: hidden; }
 .hero-stat { background: var(--surface); }
 .hero-stat strong { font-size: 2rem; font-variant-numeric: tabular-nums; }
+
+/* Chinese page titles can use the full column without the English line breaks. */
+html[lang="zh-CN"] .view-header h2 br { display: none; }
+html[lang="zh-CN"] :is(.view-header h2, .hero h1, .hero-intro, .closing-note blockquote) {
+    max-width: none;
+    letter-spacing: 0;
+}
+html[lang="zh-CN"] .hero-intro { text-wrap: balance; }
+html[lang="zh-CN"] .hero h1 em { display: inline-block; }
+html[lang="zh-CN"] :is(.hero h1, .closing-note blockquote) { font-size: 4rem; }
+html[lang="zh-CN"] .view-header h2 { font-size: 3rem; }
+@media (max-width: 1400px) {
+    html[lang="zh-CN"] .view-header h2 { font-size: 2.625rem; }
+}
+@media (max-width: 1250px) {
+    html[lang="zh-CN"] :is(.hero h1, .closing-note blockquote) { font-size: 3rem; }
+    html[lang="zh-CN"] .view-header h2 { font-size: 2.25rem; }
+}
+@media (max-width: 1080px) {
+    html[lang="zh-CN"] :is(.hero h1, .closing-note blockquote) { font-size: 2.5rem; }
+    html[lang="zh-CN"] .view-header h2 { font-size: 1.875rem; }
+}
+@media (min-width: 901px) and (max-width: 960px) {
+    html[lang="zh-CN"] .hero-intro { font-size: .9375rem; }
+}
+@media (max-width: 900px) {
+    html[lang="zh-CN"] .view-header { grid-template-columns: 1fr; gap: 1rem; }
+    html[lang="zh-CN"] .view-header h2 { font-size: 2.25rem; }
+}
+@media (max-width: 600px) {
+    html[lang="zh-CN"] :is(.view-header h2, .hero h1, .closing-note blockquote) { font-size: 1.625rem; }
+}
+@media (max-width: 380px) {
+    html[lang="zh-CN"] :is(.view-header h2, .hero h1, .closing-note blockquote) { font-size: 1.5rem; }
+}
+@media (max-width: 425px) {
+    html[lang="zh-CN"] :is(#view-forms, #view-design) .view-header h2 { font-size: 1.375rem; }
+}
+/* Keep the two clauses intact when even the compact title needs a second line. */
+@media (max-width: 361px) {
+    html[lang="zh-CN"] #view-forms .view-header h2 br { display: inline; }
+}
+@media (max-width: 339px) {
+    html[lang="zh-CN"] #view-design .view-header h2 br { display: inline; }
+}
+
 .mission-note { font-size: .9375rem; }
 .section-head { padding-block: 1.75rem 1.25rem; }
 .section-head h2 { font-size: clamp(1.6rem, 2.8vw, 2.4rem); }

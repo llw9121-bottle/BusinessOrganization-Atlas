@@ -1,7 +1,7 @@
 import { forms } from "../data/forms.js";
 import { formLearning } from "../data/learning.js";
 import { organizationModels } from "../data/organization-models.js";
-import { t } from "../i18n/i18n.js";
+import { labelSeparator, sentenceSeparator, t } from "../i18n/i18n.js";
 import { OrganizationModelRenderer } from "./organization-model-renderer.js";
 
 export function createInspector(figure) {
@@ -20,7 +20,7 @@ export function renderInspector(modelRenderer, formKey) {
     const modelData = organizationModels[formKey];
     modelRenderer.render(formKey, {
         label: t(form.name),
-        canvasLabel: `${t("Interactive organization model")}: ${t(form.name)}`,
+        canvasLabel: `${t("Interactive organization model")}${labelSeparator()}${t(form.name)}`,
         roles: modelData.roles.map((role) => t(role)),
         description: modelData.descriptions.map((description) => t(description)),
         risks: modelData.risks.map(t),
@@ -31,7 +31,7 @@ export function renderInspector(modelRenderer, formKey) {
         risk: t("Management risk"),
         captions: {
             structure: t(formLearning[formKey].diagram),
-            power: `${t("Decision makers")}: ${modelData.decisionRoles.map(i => t(modelData.roles[i])).join(" · ")}. ${t(form.power)}`,
+            power: `${t("Decision makers")}${labelSeparator()}${modelData.decisionRoles.map(i => t(modelData.roles[i])).join(" · ")}${sentenceSeparator()}${t(form.power)}`,
             collaboration: t(modelData.flow)
         },
         fallbackCaption: t("2D fallback view")

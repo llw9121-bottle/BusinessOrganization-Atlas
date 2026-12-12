@@ -3,7 +3,7 @@ import { routes } from "../data/routes.js";
 import { forces } from "../data/forces.js";
 import { forms } from "../data/forms.js";
 import { openChapter } from "./navigation.js";
-import { applyStaticTranslations, t } from "../i18n/i18n.js";
+import { applyStaticTranslations, labelSeparator, t } from "../i18n/i18n.js";
 import { escapeHtml } from "../core/html.js";
 
 let activeStage = "birth";
@@ -62,7 +62,7 @@ function updateRoute(routeKey) {
         const text = source => escapeHtml(t(source));
         note.innerHTML = `<p><strong>${escapeHtml(describeSignal(activeSignal))}</strong></p>
             <p>${text(force.containment)}</p>
-            <p><strong>${text('Typical risk')}: </strong>${text(forms[force.form].risk)}</p>`;
+            <p><strong>${text('Typical risk')}${labelSeparator()}</strong>${text(forms[force.form].risk)}</p>`;
     }
     document.getElementById("route-title").textContent = t(route.title);
     document.getElementById("route-summary").textContent = t(route.summary);

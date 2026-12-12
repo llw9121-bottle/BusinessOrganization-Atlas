@@ -138,10 +138,12 @@ background: var(--light);
 color: var(--dark);
 }
 .about-local-note {
+display: grid;
+gap: 0.5rem;
 margin-top: 2rem;
 padding-top: 1rem;
 border-top: 1px solid var(--line);
 color: var(--muted);
-font-size: 0.75rem;
+font-size: 0.875rem;
 line-height: 1.5;
 }

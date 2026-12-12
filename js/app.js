@@ -1,4 +1,4 @@
-import { defaultLanguage, languageMeta } from "./i18n/languages.js";
+import { browserLanguage, languageMeta } from "./i18n/languages.js";
 import { applyStaticTranslations, setLanguageCode, t } from "./i18n/i18n.js";
 import { initNavigation, refreshNavigationLabel, showView } from "./ui/navigation.js";
 import { initAtlasView, renderAtlasView } from "./ui/atlas-view.js";
@@ -19,6 +19,8 @@ const VIEW_NAMES = [
     "atlas", "forms", "forces", "transitions", "about"
 ];
 const LANGUAGE_STORAGE_KEY = "organization-atlas-language";
+const description = document.querySelector('meta[name="description"]');
+const originalDescription = description.content;
 
 function renderLocalizedState() {
     renderAtlasView();
@@ -40,6 +42,7 @@ function applyLanguage(languageCode, persist = true) {
     refreshNavigationLabel();
     document.documentElement.lang = languageMeta[activeLanguage].htmlLang;
     document.title = t("Business × Organization Atlas");
+    description.content = t(originalDescription);
     applyStaticTranslations(document);
     renderLocalizedState();
     applyStaticTranslations(document);
@@ -87,13 +90,17 @@ function init() {
         if (nextView) showView(nextView, false);
     });
 
-    let savedLanguage = defaultLanguage;
+    const regionalLanguage = document.documentElement.dataset.defaultLanguage;
+    let initialLanguage = Object.hasOwn(languageMeta, regionalLanguage)
+        ? regionalLanguage
+        : browserLanguage(navigator.language || navigator.languages?.[0]);
     try {
-        savedLanguage = localStorage.getItem(LANGUAGE_STORAGE_KEY) || defaultLanguage;
-    } catch (error) {
-        savedLanguage = defaultLanguage;
+        const savedLanguage = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+        if (Object.hasOwn(languageMeta, savedLanguage)) initialLanguage = savedLanguage;
+    } catch {
+        // Keep the automatic language when storage is unavailable.
     }
-    applyLanguage(savedLanguage, false);
+    applyLanguage(initialLanguage, false);
 }
 
 init();

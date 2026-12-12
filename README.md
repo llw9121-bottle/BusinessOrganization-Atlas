@@ -8,7 +8,7 @@
 它面向创始人、管理者、顾问和学生，帮助你提出更好的问题：一个组织为什么这样运作？如果换一种
 商业模式，又需要改变什么？
 
-- **无需账号、无后端、无统计。** 所有计算都在浏览器本地完成。
+- **无需账号、无统计。** 推演在浏览器本地完成，纯静态部署也能使用。
 - **六种语言。** 英文、简体中文、日语、韩语、西班牙语和法语可即时切换。
 - **无需构建。** 使用原生 HTML、CSS 和 ES Modules，本地提供 [Three.js](assets/vendor/three/LICENSE) 和 [Lucide 图标](assets/vendor/lucide/LICENSE)，无需外部 CDN。
 
@@ -57,6 +57,18 @@ PORT=9000 npm start
 ```
 
 Windows PowerShell 中写作：`$env:PORT=9000; npm start`。
+
+## 首次访问的语言
+
+当前使用 **GitHub Pages 纯静态托管**。网站优先使用上次手动选择的语言；没有记录时，按浏览器首选语言的主语言码匹配。`zh-CN`、`zh-TW` 和 `zh-Hant-HK` 均显示简体中文，`ja`、`ko`、`es`、`fr` 分别显示对应语言，未匹配时显示英语。自动选择不写入存储。静态页面不查询 IP，无法保证中国 IP 配英文浏览器时显示中文。
+
+本地 `npm start` 与 GitHub Pages 行为一致。准备好 Playwright 后运行 `npm run test:language`，检查首次访问、手动选择、存储禁用和语言回退。
+
+### 可选：支持地区识别的托管环境
+
+- **Cloudflare Pages**：通过 Git 集成部署，项目根目录保留 `functions/_middleware.js`，发布目录包含 `index.html`、`_routes.json`、`assets/`、`js/`、`styles/`。无需构建前端。中间件只处理 `/` 和 `/index.html`，将 `request.cf.country` 映射为语言码，写入根元素的 `data-default-language`。应用不保存原始 IP，不调用外部定位服务。不要对改写后的 HTML 强制启用共享缓存。
+- **地区约定**：中国大陆、香港、澳门和台湾使用简体中文，日本使用日语，韩国和朝鲜使用韩语，西班牙、墨西哥等使用西班牙语，法国、摩纳哥等使用法语。其余地区（含未单独指定的多语言地区）使用英语。完整映射见 `functions/_middleware.js`。
+- **其他托管**：托管端可设置 `<html data-default-language="zh">`，支持 `zh`、`ja`、`ko`、`es`、`fr`、`en`。有效的地区默认值优先于浏览器语言，但不覆盖手动选择。GitHub Pages 不运行此中间件。
 
 ## 情景工具与演示
 

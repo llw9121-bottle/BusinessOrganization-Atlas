@@ -248,11 +248,28 @@ async function checkRoles(page) {
             assert.equal(await button.getAttribute("aria-label"), t(label));
             assert.equal(await button.getAttribute("title"), t(label));
         }
-        assert.equal(await page.locator("#bridge-diagram canvas").getAttribute("aria-label"), `${t("Interactive organization model")}: ${t(forms.divisional.name)}`);
+        const separator = locale === 'zh' ? '：' : ': ';
+        assert.equal(await page.locator("#bridge-diagram canvas").getAttribute("aria-label"), `${t("Interactive organization model")}${separator}${t(forms.divisional.name)}`);
     }
     await page.click('[data-model-view="primary"]');
     assert.equal(await role.getAttribute("aria-pressed"), "false");
     assert.equal(await caption.textContent(), original);
+}
+
+async function checkChineseCopy(page) {
+    await page.selectOption('#language-select', 'zh');
+    const label = page.locator('[data-model-view="primary"] span');
+    await page.click('[data-bridge-preset="unbundled"]');
+    assert.equal(await label.textContent(), '案例推荐');
+    assert.equal(await page.textContent('#bridge-primary'), '事业部制');
+    assert.match(await page.textContent('#bridge-structure-diagram > p'), /专业自主型得分最高/);
+    await page.click('[data-bridge-preset="long_tail"]');
+    assert.equal(await page.locator('#bridge-structure-diagram li').filter({hasText: '（并列）'}).count(), 2);
+    await page.selectOption('[data-bridge-group="customer"]', 'mass');
+    assert.equal(await label.textContent(), '按选择推算');
+    await page.selectOption('#language-select', 'en');
+    assert.equal(await label.textContent(), 'Primary form');
+    await page.click('#bridge-reset');
 }
 
 // Sample the composited image: a WebGL drawing buffer can be cleared after paint.
@@ -443,6 +460,7 @@ try {
     await checkScores(desktop);
     await checkRoles(desktop);
     await checkDrawing(desktop);
+    await checkChineseCopy(desktop);
     for (const mode of ["forced", "unsupported", "loss", "missing"]) await checkFallback(mode);
     assert.deepEqual(errors, []);
     console.log(`Bridge browser checks passed (${browser.version()}): desktop, touch, scores, roles, nodes, evolution, perspectives, scenario comparison, synchronized views, advice, drawing and four fallback paths.`);

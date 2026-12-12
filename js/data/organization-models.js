@@ -22,6 +22,9 @@ const spokes = Array.from({length: 9}, (_, i) => [0, i + 1]);
 
 export const organizationModels = {
     personal: {
+        decisionRoles: [0],
+        exchanges: [[4,5], [6,7], [8,9]],
+        flow: "Teams share updates locally. The chief resolves conflicts between groups.",
         reporting: spokes,
         risks: ["Decisions stall when the chief is away.", "Too many issues reach the chief.", "Teams may wait for approval to act."],
         roles: ["Chief", "Coordinators", "Operating teams"],
@@ -35,6 +38,9 @@ export const organizationModels = {
         sizes: [[2.15, .82, 1.6], [1.5, .64, 1.18], [.92, .55, .8]]
     },
     programmed: {
+        decisionRoles: [0,1],
+        exchanges: [[1,2], [2,3]],
+        flow: "Teams flag exceptions. Managers compare them and align procedures across teams.",
         reporting: hierarchy,
         risks: ["Rigid targets discourage experiments.", "Exceptions can pile up.", "Rules can override customer needs."],
         roles: ["Leadership", "Managers", "Operating teams"],
@@ -52,6 +58,9 @@ export const organizationModels = {
         sizes: [[1.95, .84, 1.42], [1.65, .68, 1.24], [.8, .62, .86]]
     },
     project: {
+        decisionRoles: [1,2],
+        exchanges: [],
+        flow: "Specialists share findings across projects and negotiate handoffs with team leads.",
         reporting: hierarchy,
         risks: ["Competing priorities split resources.", "Unclear handoffs delay delivery.", "Multiple teams may claim the same expert."],
         roles: ["Project lead", "Team leads", "Specialists"],
@@ -70,6 +79,9 @@ export const organizationModels = {
         sizes: [[1.15, .54, 1], [1.1, .56, .95], [.84, .46, .8]]
     },
     professional: {
+        decisionRoles: [2],
+        exchanges: [[5,6], [7,8]],
+        flow: "Specialists consult one another on difficult cases. Peers share review findings.",
         reporting: [],
         risks: ["Standards may lag behind practice.", "Peer review can reinforce bias.", "Experts may miss issues outside their field."],
         roles: ["Practice lead", "Peers", "Specialists"],
@@ -86,6 +98,9 @@ export const organizationModels = {
         sizes: [[1.1, .46, .9], [1.35, .55, 1], [1.28, 1.35, 1.2]]
     },
     divisional: {
+        decisionRoles: [1],
+        exchanges: [[1,2], [2,3]],
+        flow: "Division heads share market signals with one another and report results to headquarters.",
         reporting: hierarchy,
         risks: ["Uniform targets can hide differences between markets.", "Divisions may compete for shared resources.", "Local solutions may duplicate work."],
         roles: ["Headquarters", "Division heads", "Local teams"],
@@ -102,6 +117,9 @@ export const organizationModels = {
         sizes: [[2, .76, 1.54], [1.62, .68, 1.24], [.73, .55, .8]]
     },
     community: {
+        decisionRoles: [0,1,2],
+        exchanges: [],
+        flow: "Contributors pass proposals between circles. Members agree on changes together.",
         reporting: [],
         risks: ["A shared mission can silence dissent.", "Consensus can delay action.", "Voluntary tasks may go unclaimed."],
         roles: ["Stewards", "Circles", "Contributors"],

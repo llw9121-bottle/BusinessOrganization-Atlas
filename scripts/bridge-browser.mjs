@@ -76,6 +76,42 @@ async function checkScores(page) {
     await page.click("#bridge-reset");
 }
 
+async function checkPerspectives(page) {
+    const state = () => page.evaluate(() => ({
+        choices: [...document.querySelectorAll('[data-bridge-group]')].map(el => el.value),
+        scores: document.querySelector('#bridge-structure-diagram').innerHTML,
+        preset: document.querySelector('#scenario-preset-select').value,
+        form: document.querySelector('[data-model-view][aria-pressed="true"]').textContent
+    }));
+    const original = await state();
+    const lens = key => page.locator(`[data-lens="${key}"]`);
+    const reading = page.locator('#bridge-diagram-reading');
+    const fallback = await page.locator('#bridge-diagram svg').count();
+    const picture = () => page.locator(fallback ? '#bridge-diagram svg' : '.model-canvas').screenshot();
+    const structure = await picture();
+    await lens('power').press('Enter');
+    assert.equal(await lens('power').getAttribute('aria-pressed'), 'true');
+    assert.ok((await reading.textContent()).includes(forms.programmed.power));
+    assert.deepEqual(await state(), original);
+    const power = await picture();
+    assert.ok(!power.equals(structure));
+    await page.selectOption('#model-unit', '2');
+    assert.match(await reading.textContent(), /Decision makers.*Leadership.*Managers/);
+    assert.equal(await page.locator('#model-roles .has-authority').count(), 2);
+    await lens('collaboration').click();
+    assert.equal(await page.locator('#model-roles .has-authority').count(), 0);
+    assert.equal(await page.inputValue('#model-unit'), '2');
+    assert.match(await reading.textContent(), /Managers 1/);
+    assert.deepEqual(await state(), original);
+    await page.selectOption('#model-unit', '');
+    assert.ok((await reading.textContent()).includes(organizationModels.programmed.flow));
+    const collaboration = await picture();
+    assert.ok(!collaboration.equals(structure) && !collaboration.equals(power));
+    await lens('structure').click();
+    assert.deepEqual(await state(), original);
+    assert.ok(structure.equals(await picture()));
+}
+
 async function checkNodes(page) {
     const canvas = page.locator('.model-canvas');
     const picker = page.locator('#model-unit');
@@ -298,6 +334,7 @@ async function checkFallback(mode) {
     }
     const svg = page.locator("#bridge-diagram svg");
     await svg.waitFor();
+    if (mode === 'forced') await checkPerspectives(page);
     assert.ok(await page.locator("#model-tools").isHidden(), mode);
     if (mode === "loss") assert.equal(await role.getAttribute("aria-pressed"), "true");
     await page.click('[data-model-view="adjacent"]');
@@ -317,6 +354,7 @@ async function checkFallback(mode) {
 try {
     await checkEvolution();
     const desktop = await openBridge();
+    await checkPerspectives(desktop);
     const initial = await modelPixels(desktop);
     assert.ok(initial.colored > 1000 && !initial.clipped, "Desktop model missing or clipped");
     await checkNodes(desktop);
@@ -326,7 +364,7 @@ try {
     await checkDrawing(desktop);
     for (const mode of ["forced", "unsupported", "loss", "missing"]) await checkFallback(mode);
     assert.deepEqual(errors, []);
-    console.log(`Bridge browser checks passed (${browser.version()}): desktop, touch, scores, roles, drawing and four fallback paths.`);
+    console.log(`Bridge browser checks passed (${browser.version()}): desktop, touch, scores, roles, nodes, evolution, perspectives, drawing and four fallback paths.`);
 } finally {
     await browser.close();
 }

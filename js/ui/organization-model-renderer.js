@@ -16,11 +16,13 @@ function cssColor(name, fallback) {
 }
 
 export class OrganizationModelRenderer {
-    constructor({ viewport, tools, roles, picker, caption }) {
+    constructor({ viewport, tools, roles, picker, lenses, caption }) {
         this.viewport = viewport;
         this.tools = tools;
         this.roles = roles;
         this.picker = picker;
+        this.lenses = lenses;
+        this.lens = 'structure';
         this.selected = null;
         this.hovered = null;
         this.caption = caption;
@@ -133,6 +135,12 @@ export class OrganizationModelRenderer {
     }
 
     bindControls() {
+        const buttons = this.lenses.querySelectorAll('[data-lens]');
+        buttons.forEach(button => button.addEventListener('click', () => {
+            this.lens = button.dataset.lens;
+            buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+            this.updateRole();
+        }));
         this.picker.addEventListener('change', () => this.select(this.picker.value === '' ? null : Number(this.picker.value)));
         this.viewport.addEventListener('pointerleave', () => this.preview(null));
         this.viewport.addEventListener('click', event => {
@@ -255,7 +263,7 @@ export class OrganizationModelRenderer {
     showUnit(i) {
         const model = organizationModels[this.modelKey];
         const manager = model.reporting.find(([,report]) => report === i)?.[0];
-        const partners = model.edges.filter(edge => edge.includes(i)).map(([a,b]) => this.unitName(a === i ? b : a));
+        const partners = [...model.edges, ...model.exchanges].filter(edge => edge.includes(i)).map(([a,b]) => this.unitName(a === i ? b : a));
         const c = this.content;
         const fields = [
             [c.reports, manager === undefined ? c.independent : this.unitName(manager)],
@@ -275,8 +283,21 @@ export class OrganizationModelRenderer {
         this.caption.replaceChildren(title, ` · ${c.description[unitRole(i)]}`, list);
     }
 
+    linkStyle(a, b) {
+        const model = organizationModels[this.modelKey];
+        const matches = ([x,y]) => (x === a && y === b) || (x === b && y === a);
+        const report = model.reporting.some(matches);
+        if (this.lens === 'collaboration') {
+            return report ? [EDGE_COLOR, .42] : [ROLE_COLORS[1], 1];
+        }
+        if (model.exchanges.some(matches)) return [EDGE_COLOR, 0];
+        if (this.lens === 'power') return [EDGE_COLOR, .28];
+        return [EDGE_COLOR, !report && model.reporting.length ? .45 : .85];
+    }
+
     updateRole() {
-        const { roles, description, caption, fallbackCaption } = this.content;
+        const { roles, description, captions, fallbackCaption } = this.content;
+        const model = organizationModels[this.modelKey];
         const unit = this.hovered ?? this.selected;
         const role = unit === null ? this.activeRole : unitRole(unit);
         this.picker.value = this.selected ?? '';
@@ -284,29 +305,50 @@ export class OrganizationModelRenderer {
             const index = Number(button.dataset.roleIndex);
             button.dataset.noTranslate = "";
             button.textContent = roles[index];
+            button.classList.toggle('has-authority', this.lens === 'power' && model.decisionRoles.includes(index));
             button.setAttribute("aria-pressed", String(index === role));
             button.setAttribute("aria-controls", this.caption.id);
         });
         if (unit !== null) this.showUnit(unit);
-        else this.caption.textContent = role === null ? caption : description[role];
+        else this.caption.textContent = role === null ? captions[this.lens] : description[role];
+        if (role !== null && this.lens !== 'structure') this.caption.append(` ${captions[this.lens]}`);
         if (this.isFallback) this.caption.append(` · ${fallbackCaption}`);
-        const opacity = i => role === null || i === unit ? 1 : unitRole(i) === role ? (unit === null ? 1 : .5) : .22;
+        const opacity = i => {
+            if (role === null) return this.lens === 'power' && !decision(i) ? .25 : 1;
+            if (i === unit || (unit === null && unitRole(i) === role)) return 1;
+            if (decision(i)) return .68;
+            return unitRole(i) === role ? .5 : .22;
+        };
+        const decision = i => this.lens === 'power' && model.decisionRoles.includes(unitRole(i));
+        for (const link of this.links.values()) {
+            const [color, strength] = this.linkStyle(link.a, link.b);
+            link.strength = strength;
+            link.line.material.color.set(color);
+            link.line.material.opacity = link.weight * strength;
+            link.line.visible = strength > 0;
+        }
         this.nodeMeshes.forEach((mesh, i) => {
             mesh.material.opacity = opacity(i);
-            mesh.material.emissiveIntensity = i === unit ? .55 : .22;
+            mesh.material.emissiveIntensity = i === unit ? .55 : decision(i) ? .38 : .22;
+        });
+        this.viewport.querySelectorAll('line').forEach(line => {
+            const [color, strength] = this.linkStyle(+line.dataset.a, +line.dataset.b);
+            line.setAttribute('stroke', color);
+            line.setAttribute('opacity', strength);
+            line.setAttribute('stroke-width', strength === 1 ? '.085' : '.055');
         });
         this.viewport.querySelectorAll('[data-unit]').forEach((rect, i) => {
             rect.setAttribute('opacity', opacity(i));
-            rect.setAttribute('stroke', i === unit ? '#16181d' : 'none');
+            rect.setAttribute('stroke', i === unit || decision(i) ? '#16181d' : 'none');
             rect.setAttribute('stroke-width', '.08');
         });
         this.requestDraw();
     }
 
     renderFallback() {
-        const { positions, edges, sizes } = organizationModels[this.modelKey];
+        const { positions, edges, exchanges, sizes } = organizationModels[this.modelKey];
         const points = positions.map(projectUnit);
-        const links = edges.map(([a,b]) => `<line x1="${points[a][0]}" y1="${-points[a][1]}" x2="${points[b][0]}" y2="${-points[b][1]}"/>`);
+        const links = [...edges, ...exchanges].map(([a,b]) => `<line data-a="${a}" data-b="${b}" x1="${points[a][0]}" y1="${-points[a][1]}" x2="${points[b][0]}" y2="${-points[b][1]}"/>`);
         const nodes = points.map(([x,y], i) => {
             const role = unitRole(i);
             const [w,h,d] = sizes[role];
@@ -370,13 +412,13 @@ export class OrganizationModelRenderer {
             link.from = link.weight;
             link.to = 0;
         }
-        for (const [a,b] of model.edges) {
+        for (const [a,b] of [...model.edges, ...model.exchanges]) {
             const id = `${Math.min(a,b)}:${Math.max(a,b)}`;
             if (!this.links.has(id)) {
                 const geometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
                 const line = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: EDGE_COLOR, transparent: true }));
                 line.frustumCulled = false;
-                this.links.set(id, { line, a, b, from: 0, weight: 0 });
+                this.links.set(id, { line, a, b, from: 0, weight: 0, strength: 1 });
                 this.modelGroup.add(line);
             }
             this.links.get(id).to = 1;
@@ -405,7 +447,7 @@ export class OrganizationModelRenderer {
             this.nodeMeshes[link.b].position.toArray(points.array, 3);
             points.needsUpdate = true;
             link.weight = link.from + (link.to - link.from) * t;
-            link.line.material.opacity = .76 * link.weight;
+            link.line.material.opacity = link.strength * link.weight;
         }
         if (progress < 1) return this.requestDraw();
         const count = organizationModels[this.modelKey].positions.length;

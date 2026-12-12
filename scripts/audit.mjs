@@ -241,7 +241,9 @@ const learningSources = [];
 const { organizationModels, unitRole } = await import(dataUrl("organization-models.js"));
 assert.deepEqual(Object.keys(organizationModels).sort(), formKeys.filter(key => key !== "political").sort());
 for (const [key, model] of Object.entries(organizationModels)) {
-    const { roles, descriptions, positions, sizes, edges } = model;
+    const { roles, descriptions, positions, sizes } = model;
+    const edges = [...model.edges, ...model.exchanges];
+    assert.ok(model.decisionRoles.length && model.decisionRoles.every(i => roles[i]), `Missing decision roles: ${key}`);
     assert.equal(roles.length, 3, key);
     assert.equal(descriptions.length, roles.length, key);
     assert.equal(sizes.length, roles.length, key);
@@ -287,10 +289,11 @@ for (const [key, model] of Object.entries(organizationModels)) {
     for (const [manager, report] of model.reporting) {
         assert.ok(edges.some(([a,b]) => a === manager && b === report) && unitRole(manager) < unitRole(report), `Invalid reporting line: ${key}`);
     }
-    learningSources.push(...roles, ...descriptions, ...model.risks);
+    learningSources.push(...roles, ...descriptions, ...model.risks, model.flow, forms[key].power);
 }
 learningSources.push("View controls", "Team roles", "Rotate model", "Zoom in", "Zoom out", "Reset view",
     "Organization node", "All nodes", "Reports to", "No direct supervisor", "Works with", "Management risk",
+    "Model perspective", "Structure", "Power", "Collaboration", "Decision makers",
     "Interactive organization model", "Organizational forms", "2D fallback view", "Case interpretation",
     "Rule scores · sum of four choices", ...Object.values(bridgePresets).map(preset => preset.rationale).filter(Boolean));
 for (const learning of Object.values(formLearning)) {

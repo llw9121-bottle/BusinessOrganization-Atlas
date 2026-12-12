@@ -162,6 +162,7 @@ function renderModel(formKey) {
             tools: document.getElementById("model-tools"),
             roles: document.getElementById("model-roles"),
             picker: document.getElementById("model-unit"),
+            lenses: document.getElementById("model-lenses"),
             caption: document.getElementById("bridge-diagram-reading")
         });
     }
@@ -177,7 +178,11 @@ function renderModel(formKey) {
         independent: t("No direct supervisor"),
         partners: t("Works with"),
         risk: t("Management risk"),
-        caption: t(formLearning[formKey].diagram),
+        captions: {
+            structure: t(formLearning[formKey].diagram),
+            power: `${t("Decision makers")}: ${modelData.decisionRoles.map(i => t(modelData.roles[i])).join(" · ")}. ${t(form.power)}`,
+            collaboration: t(modelData.flow)
+        },
         fallbackCaption: t("2D fallback view")
     });
 }

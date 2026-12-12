@@ -1,6 +1,15 @@
 // English source, followed by Chinese, Japanese, Korean, Spanish, and French.
 // Keeping the new learning vocabulary together makes coverage review explicit.
 const rows = [
+    ["Model perspective", "观察视角", "モデルの視点", "모델 관점", "Perspectiva del modelo", "Point de vue sur le modèle"],
+    ["Decision makers", "主要决策角色", "主な意思決定者", "주요 의사 결정자", "Responsables de las decisiones", "Décideurs principaux"],
+    ["Structure", "结构", "構造", "구조", "Estructura", "Structure"],
+    ["Teams share updates locally. The chief resolves conflicts between groups.", "团队在内部同步进展，跨组分歧由负责人协调。", "チーム内で進捗を共有し、グループ間の対立は責任者が調整します。", "팀 안에서 진행 상황을 공유하고 그룹 간 갈등은 책임자가 조정합니다.", "Los equipos comparten avances internos. El jefe resuelve conflictos entre grupos.", "Les équipes partagent leurs avancées en interne. Le dirigeant règle les conflits entre groupes."],
+    ["Teams flag exceptions. Managers compare them and align procedures across teams.", "团队上报例外情况，经理相互核对，统一各团队的处理流程。", "チームが例外を報告し、管理者同士が照合して手順を統一します。", "팀이 예외를 보고하면 관리자가 이를 비교해 팀 간 절차를 맞춥니다.", "Los equipos notifican excepciones. Los gerentes las comparan y armonizan los procedimientos.", "Les équipes signalent les exceptions. Les responsables les comparent et harmonisent les procédures."],
+    ["Specialists share findings across projects and negotiate handoffs with team leads.", "专家跨项目分享发现，并与团队负责人商定交接安排。", "専門家はプロジェクト間で知見を共有し、リーダーと引き継ぎを調整します。", "전문가는 프로젝트 간 성과를 공유하고 팀장과 인계를 조율합니다.", "Los especialistas comparten hallazgos entre proyectos y acuerdan traspasos con los responsables.", "Les spécialistes partagent leurs découvertes entre projets et organisent les relais avec les responsables."],
+    ["Specialists consult one another on difficult cases. Peers share review findings.", "遇到疑难个案，专业人员相互咨询，同行分享评审意见。", "難しい案件では専門家同士で相談し、相互評価の結果を共有します。", "어려운 사례는 전문가끼리 상의하고 동료는 검토 결과를 공유합니다.", "Los especialistas se consultan sobre casos difíciles. Los pares comparten sus evaluaciones.", "Les spécialistes se consultent sur les cas difficiles. Les pairs partagent leurs conclusions."],
+    ["Division heads share market signals with one another and report results to headquarters.", "事业部负责人彼此交换市场信息，并向总部汇报业绩。", "各事業部長は市場情報を交換し、本社に業績を報告します。", "사업부장은 시장 정보를 교환하고 본사에 실적을 보고합니다.", "Los directores de división intercambian señales del mercado y comunican resultados a la sede.", "Les responsables de division échangent des informations sur le marché et rendent compte des résultats au siège."],
+    ["Contributors pass proposals between circles. Members agree on changes together.", "贡献者在协作圈之间传递提案，成员共同商定调整方案。", "参加者がサークル間で提案を伝え、メンバーが変更に合意します。", "기여자가 모임 사이에서 제안을 전달하고 구성원이 함께 변경 사항을 합의합니다.", "Los colaboradores transmiten propuestas entre círculos. Los miembros acuerdan los cambios.", "Les contributeurs transmettent les propositions entre cercles. Les membres décident ensemble des changements."],
     ["Organization node", "组织节点", "組織ノード", "조직 노드", "Nodo organizativo", "Nœud de l’organisation"],
     ["All nodes", "全部节点", "すべてのノード", "모든 노드", "Todos los nodos", "Tous les nœuds"],
     ["Reports to", "汇报对象", "報告先", "보고 대상", "Depende de", "Rend compte à"],

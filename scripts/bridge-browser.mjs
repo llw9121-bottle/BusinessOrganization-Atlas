@@ -41,6 +41,16 @@ async function checkComparison(page) {
     await page.click('[data-bridge-preset="unbundled"]');
     await page.click('#bridge-compare');
     const panel = page.locator('#scenario-comparison');
+    const models = panel.locator('figure');
+    assert.equal(await models.count(), 2);
+    const [a,b] = await models.evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()));
+    assert.ok(a.y === b.y && a.right <= b.left);
+    for (const side of [0,1]) {
+        const canvas = models.nth(side).locator('canvas');
+        const pixels = await modelPixels(page, canvas);
+        assert.ok(pixels.colored > 1000 && !pixels.clipped);
+        assert.match(await canvas.getAttribute('aria-label'), side ? /B · Current scenario/ : /A · Saved scenario/);
+    }
     const rows = panel.locator('tbody tr');
     const column = side => rows.locator(`td:nth-of-type(${side})`).allTextContents();
     assert.equal(await rows.count(), 7);
@@ -205,8 +215,8 @@ async function checkRoles(page) {
 }
 
 // Sample the composited image: a WebGL drawing buffer can be cleared after paint.
-async function modelPixels(page) {
-    const png = await page.locator(".model-canvas").screenshot();
+async function modelPixels(page, canvas = page.locator('#bridge-diagram canvas')) {
+    const png = await canvas.screenshot();
     return page.evaluate(async data => {
         const image = new Image();
         image.src = `data:image/png;base64,${data}`;
@@ -231,6 +241,20 @@ async function modelPixels(page) {
 async function checkMobile() {
     const page = await openBridge({ viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true });
     await page.selectOption("#scenario-preset-select", "unbundled");
+    await page.tap('#bridge-save');
+    await page.selectOption('#scenario-preset-select', 'open');
+    await page.tap('#bridge-compare');
+    for (const [side, name] of [['A', forms.divisional.name], ['B', forms.project.name]]) {
+        await page.tap(`[data-compare-side="${side}"]`);
+        const figure = page.locator('#scenario-comparison figure:visible');
+        assert.equal(await figure.count(), 1);
+        assert.ok((await figure.textContent()).includes(name));
+        const pixels = await modelPixels(page, figure.locator('canvas'));
+        assert.ok(pixels.colored > 1000 && !pixels.clipped);
+    }
+    await page.tap('#bridge-undo');
+    assert.equal(await page.locator('#scenario-comparison canvas').count(), 0);
+    await page.tap('#bridge-clear');
     await page.tap('[data-model-view="adjacent"]');
     assert.equal(await page.textContent("#bridge-adjacent"), forms.professional.name);
     await page.tap("#bridge-reset");

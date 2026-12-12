@@ -48,7 +48,8 @@ export class OrganizationModelRenderer {
             else this.stopDrawing();
         };
 
-        this.bindControls();
+        if (this.picker) this.bindControls();
+        this.bindNavigation();
         if (new URLSearchParams(location.search).get("fallback") !== "1") this.initThree();
     }
 
@@ -70,7 +71,9 @@ export class OrganizationModelRenderer {
             this.camera.position.set(0, 13.5, 16);
             this.camera.lookAt(0, 1.5, 0);
             this.renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
-            canvas.addEventListener("webglcontextlost", () => this.useFallback(), { once: true });
+            canvas.addEventListener("webglcontextlost", () => {
+                if (!this.disposed) this.useFallback();
+            }, { once: true });
             this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
             this.renderer.setClearColor(0x000000, 0);
             this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -92,7 +95,7 @@ export class OrganizationModelRenderer {
             this.scene.add(this.modelGroup);
             this.isFallback = false;
             this.render(this.modelKey, this.content);
-            this.tools.hidden = false;
+            if (this.tools) this.tools.hidden = false;
             document.addEventListener("visibilitychange", this.onVisibility);
             document.addEventListener("atlas:view-change", this.onVisibility);
             this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -166,6 +169,9 @@ export class OrganizationModelRenderer {
                 this.updateRole();
             });
         });
+    }
+
+    bindNavigation() {
         this.viewport.addEventListener("pointerdown", (event) => {
             if (this.isFallback || event.button !== 0 || this.pointers.size >= 2) return;
             this.tap = this.pointers.size ? null : event;
@@ -177,7 +183,7 @@ export class OrganizationModelRenderer {
         this.viewport.addEventListener("pointermove", (event) => {
             const previous = this.pointers.get(event.pointerId);
             if (!previous) {
-                if (!this.pointers.size && event.pointerType !== 'touch' && !this.autoRotate) this.preview(this.hit(event));
+                if (this.picker && !this.pointers.size && event.pointerType !== 'touch' && !this.autoRotate) this.preview(this.hit(event));
                 return;
             }
             if (this.tap) {
@@ -201,7 +207,7 @@ export class OrganizationModelRenderer {
         });
         ["pointerup", "pointercancel", "lostpointercapture"].forEach((eventName) => this.viewport.addEventListener(eventName, (event) => {
             if (!this.pointers.delete(event.pointerId) || this.pointers.size) return;
-            if (this.tap && eventName === 'pointerup' && Math.hypot(event.clientX - this.tap.clientX, event.clientY - this.tap.clientY) < 6) {
+            if (this.picker && this.tap && eventName === 'pointerup' && Math.hypot(event.clientX - this.tap.clientX, event.clientY - this.tap.clientY) < 6) {
                 const index = this.hit(event);
                 this.select(index === this.selected ? null : index);
             }
@@ -227,9 +233,8 @@ export class OrganizationModelRenderer {
         this.rotation = { x: 0, y: 0 };
         this.setZoom(1);
         this.autoRotate = false;
-        const button = this.tools.querySelector("#model-rotate");
-        button?.setAttribute("aria-pressed", "false");
-        this.tools.classList.remove("is-rotating");
+        this.tools?.querySelector("#model-rotate")?.setAttribute("aria-pressed", "false");
+        this.tools?.classList.remove("is-rotating");
         this.applyRotation();
     }
 
@@ -295,11 +300,9 @@ export class OrganizationModelRenderer {
         return [EDGE_COLOR, !report && model.reporting.length ? .45 : .85];
     }
 
-    updateRole() {
+    updateInspector(unit, role) {
         const { roles, description, captions, fallbackCaption } = this.content;
         const model = organizationModels[this.modelKey];
-        const unit = this.hovered ?? this.selected;
-        const role = unit === null ? this.activeRole : unitRole(unit);
         this.picker.value = this.selected ?? '';
         this.roles.querySelectorAll("[data-role-index]").forEach((button) => {
             const index = Number(button.dataset.roleIndex);
@@ -313,6 +316,13 @@ export class OrganizationModelRenderer {
         else this.caption.textContent = role === null ? captions[this.lens] : description[role];
         if (role !== null && this.lens !== 'structure') this.caption.append(` ${captions[this.lens]}`);
         if (this.isFallback) this.caption.append(` · ${fallbackCaption}`);
+    }
+
+    updateRole() {
+        const model = organizationModels[this.modelKey];
+        const unit = this.hovered ?? this.selected;
+        const role = unit === null ? this.activeRole : unitRole(unit);
+        if (this.picker) this.updateInspector(unit, role);
         const opacity = i => {
             if (role === null) return this.lens === 'power' && !decision(i) ? .25 : 1;
             if (i === unit || (unit === null && unitRole(i) === role)) return 1;
@@ -358,7 +368,7 @@ export class OrganizationModelRenderer {
         this.viewport.classList.add("is-fallback");
         this.viewport.innerHTML = `<svg viewBox="-5.5 -4 11 8" role="img" aria-label="${escapeHtml(this.content.label)}" data-no-translate>
             <g stroke="${EDGE_COLOR}" stroke-width=".055">${links.join("")}</g>${nodes.join("")}</svg>`;
-        this.tools.hidden = true;
+        if (this.tools) this.tools.hidden = true;
         this.updateRole();
     }
 
@@ -368,9 +378,9 @@ export class OrganizationModelRenderer {
         this.content = content;
         this.modelKey = modelKey;
         if (changed) this.activeRole = this.selected = this.hovered = null;
-        this.picker.replaceChildren(new Option(content.overview, ''),
+        this.picker?.replaceChildren(new Option(content.overview, ''),
             ...organizationModels[modelKey].positions.map((_, i) => new Option(this.unitName(i), i)));
-        this.roles.hidden = false;
+        if (this.roles) this.roles.hidden = false;
         if (this.isFallback || !this.renderer) {
             this.renderFallback();
             return;
@@ -491,7 +501,9 @@ export class OrganizationModelRenderer {
         for (const mesh of this.nodeMeshes.splice(0)) this.release(mesh);
         for (const { line } of this.links.values()) this.release(line);
         this.links.clear();
+        this.scene?.children.filter(child => child.isGridHelper).forEach(grid => grid.dispose());
         this.renderer?.dispose();
+        this.renderer?.forceContextLoss();
         this.renderer = null;
         this.scene = null;
         this.modelGroup = null;

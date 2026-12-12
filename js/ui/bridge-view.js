@@ -16,6 +16,7 @@ let savedScenario = null;
 let previousScenario = null;
 let modelView = "primary";
 let modelRenderer = null;
+let comparisonModels = [];
 const bridgeSelection = {
     customer: "multi_sided",
     value: "access_network",
@@ -147,15 +148,55 @@ function comparisonTable(a, b) {
         }).join('')}</tbody></table>`;
 }
 
+function renderModelPair(panel) {
+    const sides = ['A', 'B'];
+    if (!comparisonModels.length) {
+        panel.innerHTML = `<h3></h3><div class="compare-switch" role="group">
+            ${sides.map(side => `<button type="button" data-compare-side="${side}" aria-controls="compare-${side}"></button>`).join('')}
+            </div><div class="compare-models">${sides.map(side => `<figure id="compare-${side}">
+                <figcaption><span></span><strong></strong></figcaption><div class="compare-viewport"></div></figure>`).join('')}</div>
+            <div class="compare-details"></div>`;
+        const buttons = panel.querySelectorAll('[data-compare-side]');
+        const figures = panel.querySelectorAll('figure');
+        function selectSide(index) {
+            buttons.forEach((button, i) => {
+                button.setAttribute('aria-pressed', String(i === index));
+                figures[i].classList.toggle('is-active', i === index);
+            });
+        }
+        buttons.forEach((button, i) => button.addEventListener('click', () => selectSide(i)));
+        selectSide(1);
+        comparisonModels = Array.from(figures, figure => new OrganizationModelRenderer({ viewport: figure.querySelector('.compare-viewport') }));
+    }
+    panel.querySelector('h3').textContent = t('Your comparison');
+    panel.querySelector('.compare-switch').setAttribute('aria-label', t('Compare scenarios'));
+    comparisonModels.forEach((renderer, i) => {
+        const scenario = i ? currentResult : savedScenario;
+        const title = `${sides[i]} · ${t(i ? 'Current scenario' : 'Saved scenario')}`;
+        const form = t(forms[scenario.primary].name);
+        panel.querySelector(`[data-compare-side="${sides[i]}"]`).textContent = title;
+        const caption = renderer.viewport.previousElementSibling;
+        caption.querySelector('span').textContent = title;
+        caption.querySelector('strong').textContent = form;
+        const label = `${title}: ${form}`;
+        renderer.render(scenario.primary, { label, canvasLabel: label });
+    });
+}
+
 function renderScenarioComparison() {
     const panel = document.getElementById("scenario-comparison");
     panel.hidden = !savedScenario;
     document.getElementById("bridge-clear").hidden = !savedScenario;
     document.getElementById("bridge-compare").hidden = !savedScenario;
     document.getElementById("bridge-save").hidden = Boolean(savedScenario);
-    if (!savedScenario) return panel.replaceChildren();
-
-    const changes = bridgeGroupOrder.filter((group) => savedScenario.selection[group] !== bridgeSelection[group]);
+    const changes = savedScenario && bridgeGroupOrder.filter(group => savedScenario.selection[group] !== bridgeSelection[group]);
+    if (!changes?.length) {
+        comparisonModels.forEach(renderer => renderer.dispose());
+        comparisonModels = [];
+        panel.innerHTML = savedScenario ? `<h3>${text('Your comparison')}</h3><p>${text('Saved. Change one choice to see what follows.')}</p>` : '';
+        return;
+    }
+    renderModelPair(panel);
     const differences = changes.map((group) => {
         const before = bridgeGroups[group].options[savedScenario.selection[group]];
         const after = selectedBridgeOption(group);
@@ -163,9 +204,7 @@ function renderScenarioComparison() {
             <dd>${escapeHtml(t(before.label))} → <strong>${escapeHtml(t(after.label))}</strong>
             <p>${escapeHtml(t(after.insight))}</p></dd></div>`;
     }).join("");
-    panel.innerHTML = `<h3>${escapeHtml(t("Your comparison"))}</h3>` + (changes.length
-        ? `${comparisonTable(savedScenario, currentResult)}<dl>${differences}</dl>`
-        : `<p>${escapeHtml(t("Saved. Change one choice to see what follows."))}</p>`);
+    panel.querySelector('.compare-details').innerHTML = comparisonTable(savedScenario, currentResult) + `<dl>${differences}</dl>`;
 }
 
 // The model viewport is independent of the scoring and comparison state.

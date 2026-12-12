@@ -235,6 +235,16 @@
 .scenario-action p { color: var(--ink); font-weight: 500; }
 #bridge-open-form { margin-top: var(--space-4); }
 #scenario-comparison { margin-top: var(--space-4); scroll-margin-top: 6rem; overflow-wrap: anywhere; }
+.compare-models { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
+.compare-models figure { margin: 0; display: flex; flex-direction: column; border-top: 3px solid var(--teal); }
+.compare-models figure:last-child { border-color: var(--accent); }
+.compare-models figcaption { padding-block: .625rem; flex: 1; }
+.compare-models figcaption span { display: block; font-size: .8125rem; color: var(--muted); }
+.compare-viewport { height: 300px; background: var(--paper); }
+.compare-viewport :is(canvas, svg) { display: block; width: 100%; height: 100%; }
+.compare-viewport canvas { cursor: grab; touch-action: pan-y; }
+.compare-viewport .is-dragging { cursor: grabbing; }
+.compare-switch { display: none; }
 .scenario-matrix { width: 100%; table-layout: fixed; border-collapse: collapse; margin-block: 1rem; font-size: .875rem; }
 .scenario-matrix :is(th, td) { text-align: start; vertical-align: top; border-bottom: 1px solid var(--line); padding: .75rem; }
 .scenario-matrix thead td { width: 18%; }
@@ -296,6 +306,12 @@
     #bridge-diagram .model-canvas { height: 260px; }
     .scenario-views button { overflow-wrap: anywhere; padding: .5rem; font-size: .875rem; }
     #scenario-comparison { padding: .75rem; }
+    .compare-switch { display: grid; grid-template-columns: 1fr 1fr; margin-top: .75rem; }
+    .compare-switch button { background: var(--surface); border: 1px solid var(--line); padding: .375rem; color: var(--ink); min-height: 44px; font-size: .8125rem; }
+    .compare-switch [aria-pressed="true"] { background: var(--ink); color: var(--light); }
+    .compare-models { grid-template-columns: minmax(0, 1fr); margin-top: .5rem; }
+    .compare-models figure:not(.is-active) { display: none; }
+    .compare-viewport { height: 230px; }
     .scenario-matrix :is(thead, tbody) { display: block; }
     .scenario-matrix tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .scenario-matrix :is(td, th) { padding: .5rem; font-size: .8125rem; }

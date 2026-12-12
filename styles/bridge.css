@@ -253,6 +253,11 @@
 .compare-delta summary { cursor: pointer; padding-block: .75rem; color: var(--teal); font-size: .875rem; }
 .compare-delta { border-block: 1px solid var(--line); }
 .compare-delta p { padding-bottom: .5rem; }
+.compare-advice h3 { padding-block: .75rem; }
+.compare-advice dd p:first-child { margin-top: 0; }
+@media (min-width: 681px) {
+    .compare-advice dl > div { display: grid; grid-template-columns: 25% minmax(0, 1fr); gap: 1rem; }
+}
 .scenario-matrix { width: 100%; table-layout: fixed; border-collapse: collapse; margin-block: 1rem; font-size: .875rem; }
 .scenario-matrix :is(th, td) { text-align: start; vertical-align: top; border-bottom: 1px solid var(--line); padding: .75rem; }
 .scenario-matrix thead td { width: 18%; }

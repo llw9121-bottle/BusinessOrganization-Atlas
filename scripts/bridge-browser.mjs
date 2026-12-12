@@ -73,10 +73,37 @@ async function checkComparison(page) {
     assert.deepEqual(saved.slice(2, 5), [forms.programmed.power, forms.programmed.coordination, modelProfiles.programmed.value]);
     assert.ok(saved[5] && saved[6]);
     assert.ok((await column(2))[1].includes(forms.divisional.name));
+    const advice = panel.locator('.compare-advice');
+    assert.equal(await advice.count(), 1);
+    assert.match(await advice.textContent(), /Leadership · Managers → Division heads/);
+    assert.ok((await advice.textContent()).includes(organizationModels.divisional.flow));
+    assert.ok((await advice.textContent()).includes(modelProfiles.divisional.response));
+    assert.ok((await advice.textContent()).includes(organizationModels.divisional.risks[1]));
+    for (const locale of ['zh','ja','ko','es','fr','en']) {
+        setLanguageCode(locale);
+        await page.selectOption('#language-select', locale);
+        assert.ok((await advice.textContent()).includes(t(modelProfiles.divisional.response)));
+        assert.ok((await panel.locator('#compare-A canvas').getAttribute('aria-label')).includes(t('Saved scenario')));
+        assert.equal(await panel.locator('[data-pair-action="in"]').getAttribute('aria-label'), t('Zoom in'));
+    }
     await page.selectOption('[data-bridge-group="value"]', 'novelty');
     await page.click('[data-model-view="adjacent"]');
     assert.deepEqual(await column(1), saved);
     assert.ok((await column(2))[0].includes('Novelty'));
+    await page.click('[data-bridge-preset="multi_sided"]');
+    assert.equal(await advice.count(), 0);
+    await page.selectOption('[data-bridge-group="boundary"]', 'owned');
+    assert.match(await advice.textContent(), /Keep the reporting lines/);
+    assert.match(await advice.textContent(), /Open ecosystem → Fully owned/);
+    assert.match(await advice.textContent(), /one handoff/);
+    assert.equal(await panel.locator('.compare-delta').textContent(), 'Same primary form');
+    await page.click('#bridge-clear');
+    await page.click('[data-bridge-preset="unbundled"]');
+    await page.click('#bridge-save');
+    await page.selectOption('[data-bridge-group="customer"]', 'niche');
+    assert.match(await advice.textContent(), /Division heads → Specialists/);
+    assert.match(await advice.textContent(), /No direct supervisor/);
+    assert.ok((await advice.textContent()).includes(modelProfiles.professional.response));
     await page.click('#bridge-clear');
     assert.equal(await panel.textContent(), '');
     await page.click('#bridge-reset');
@@ -420,6 +447,7 @@ async function checkFallback(mode) {
     assert.equal(await panel.locator('#compare-A line[data-changed]').count(), 2);
     assert.equal(await panel.locator('#compare-A rect[data-changed]').count(), 13);
     assert.match(await panel.locator('.compare-delta').textContent(), /Managers 1 ↔ Managers 2/);
+    assert.ok((await panel.locator('.compare-advice').textContent()).includes(modelProfiles.project.response));
     assert.equal(await panel.locator('#compare-B line[data-changed]').count(), 15);
     assert.ok(await panel.locator('.compare-tools').isHidden());
     await page.close();
@@ -439,7 +467,7 @@ try {
     await checkDrawing(desktop);
     for (const mode of ["forced", "unsupported", "loss", "missing"]) await checkFallback(mode);
     assert.deepEqual(errors, []);
-    console.log(`Bridge browser checks passed (${browser.version()}): desktop, touch, scores, roles, nodes, evolution, perspectives, drawing and four fallback paths.`);
+    console.log(`Bridge browser checks passed (${browser.version()}): desktop, touch, scores, roles, nodes, evolution, perspectives, scenario comparison, synchronized views, advice, drawing and four fallback paths.`);
 } finally {
     await browser.close();
 }

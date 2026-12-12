@@ -1,11 +1,11 @@
 import { forms } from "../data/forms.js";
 import { formLearning } from "../data/learning.js";
 import { modelProfiles } from "../data/model-profiles.js";
-import { bridgeGroups, bridgePresets, bridgeTensionRules } from "../data/bridge.js";
+import { bridgeGroups, bridgePresets, bridgeTensionRules, bridgeTrials } from "../data/bridge.js";
 import { applyStaticTranslations, t } from "../i18n/i18n.js";
 import { escapeHtml } from "../core/html.js";
 import { diagrams } from "../data/diagrams.js";
-import { organizationModels, modelDelta } from "../data/organization-models.js";
+import { organizationModels, modelDelta, unitRole } from "../data/organization-models.js";
 import { OrganizationModelRenderer } from "./organization-model-renderer.js";
 
 const bridgeGroupOrder = ["customer", "value", "economics", "boundary"];
@@ -229,6 +229,40 @@ function renderModelPair(panel) {
     panel.querySelector('.compare-delta').innerHTML = describeDelta(comparisonModels);
 }
 
+function reportingLines(model) {
+    const lines = model.reporting.map(([manager, report]) =>
+        `${text(model.roles[unitRole(report)])} → ${text(model.roles[unitRole(manager)])}`);
+    return [...new Set(lines)].join(' · ') || text('No direct supervisor');
+}
+
+function adjustmentAdvice(a, b, changes) {
+    const before = organizationModels[a.primary], after = organizationModels[b.primary];
+    const row = (label, body) => `<div><dt>${text(label)}</dt><dd>${body}</dd></div>`;
+    const decisions = model => model.decisionRoles.map(i => text(model.roles[i])).join(' · ');
+    const rows = changes.map(group => {
+        const options = bridgeGroups[group].options;
+        const from = options[a.selection[group]], to = options[b.selection[group]];
+        return row(groupLabels[group], `${text(from.label)} → <strong>${text(to.label)}</strong><p>${text(to.insight)}</p>`);
+    });
+    if (before === after) {
+        rows.push(row('Reporting lines', text('Keep the reporting lines for now. Test the new operating rules first.')));
+        rows.push(row('Management risk', text(b.tension.body)));
+        rows.push(row('A small experiment to try', changes.map(group => `<p>${text(bridgeTrials[group])}</p>`).join('')));
+    } else {
+        const incoming = after.decisionRoles.filter(i => !before.decisionRoles.includes(i) || before.roles[i] !== after.roles[i]);
+        const owners = incoming.length ? incoming : after.decisionRoles;
+        rows.push(row('Decision makers', `${decisions(before)} → <strong>${decisions(after)}</strong>` +
+            owners.map(i => `<p>${text(after.descriptions[i])}</p>`).join('')));
+        if (reportingLines(before) !== reportingLines(after)) {
+            rows.push(row('Reporting lines', `A · ${reportingLines(before)}<br>B · ${reportingLines(after)}`));
+        }
+        rows.push(row('Collaboration', text(after.flow)));
+        rows.push(row('Management risk', owners.map(i => `<p>${text(after.roles[i])}: ${text(after.risks[i])}</p>`).join('')));
+        rows.push(row('A small experiment to try', text(modelProfiles[b.primary].response)));
+    }
+    return `<section class="compare-advice"><h3>A → B · ${text('Organization design response')}</h3><dl>${rows.join('')}</dl></section>`;
+}
+
 function renderScenarioComparison() {
     const panel = document.getElementById("scenario-comparison");
     panel.hidden = !savedScenario;
@@ -243,14 +277,8 @@ function renderScenarioComparison() {
         return;
     }
     renderModelPair(panel);
-    const differences = changes.map((group) => {
-        const before = bridgeGroups[group].options[savedScenario.selection[group]];
-        const after = selectedBridgeOption(group);
-        return `<div><dt>${escapeHtml(t(groupLabels[group]))}</dt>
-            <dd>${escapeHtml(t(before.label))} → <strong>${escapeHtml(t(after.label))}</strong>
-            <p>${escapeHtml(t(after.insight))}</p></dd></div>`;
-    }).join("");
-    panel.querySelector('.compare-details').innerHTML = comparisonTable(savedScenario, currentResult) + `<dl>${differences}</dl>`;
+    panel.querySelector('.compare-details').innerHTML = comparisonTable(savedScenario, currentResult) +
+        adjustmentAdvice(savedScenario, currentResult, changes);
 }
 
 // The model viewport is independent of the scoring and comparison state.

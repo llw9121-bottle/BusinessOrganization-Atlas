@@ -230,7 +230,8 @@ const { routes } = await import(dataUrl("routes.js"));
 const { canvasBlocks } = await import(dataUrl("canvas-blocks.js"));
 const { businessModelPatterns } = await import(dataUrl("patterns.js"));
 const { designEpicenters } = await import(dataUrl("design-epicenters.js"));
-const { bridgeGroups, bridgePresets, bridgeTensionRules } = await import(dataUrl("bridge.js"));
+const { bridgeGroups, bridgePresets, bridgeTensionRules, bridgeTrials } = await import(dataUrl("bridge.js"));
+assert.deepEqual(Object.keys(bridgeTrials), Object.keys(bridgeGroups));
 const { translations } = await import(pathToFileURL(resolve(projectRoot, "js/i18n/translations.js")).href);
 const { studioTranslations } = await import(pathToFileURL(resolve(projectRoot, "js/i18n/studio-translations.js")).href);
 const { formLearning, canvasConnections, searchExample, lessonNotes } = await import(dataUrl("learning.js"));
@@ -324,6 +325,11 @@ for (const [blockKey, connection] of Object.entries(canvasConnections)) {
     learningSources.push(connection.explanation);
 }
 learningSources.push(...Object.values(searchExample), ...Object.values(lessonNotes));
+learningSources.push(...Object.values(bridgeTrials));
+for (const key of Object.keys(organizationModels)) {
+    const profile = modelProfiles[key];
+    learningSources.push(profile.value, profile.response, profile.tension, forms[key].power, forms[key].coordination);
+}
 const studioKeys = Object.keys(studioTranslations.zh).sort();
 for (const locale of ["zh", "ja", "ko", "es", "fr"]) {
     assert.deepEqual(Object.keys(studioTranslations[locale]).sort(), studioKeys, `Studio translation keys differ in ${locale}.`);

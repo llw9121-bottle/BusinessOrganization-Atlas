@@ -116,6 +116,13 @@ export const bridgeGroups = {
   }
 };
 
+export const bridgeTrials = {
+  customer: "Try the new customer path with five customers. Count exceptions and compare waiting times.",
+  value: "Test the new promise on one order. Compare customer feedback and rework with a similar order.",
+  economics: "Trace one payment from funding to delivery. Check who bears the cost and who approves exceptions.",
+  boundary: "Assign an owner to one handoff. Compare delays and rework before and after the change."
+};
+
 export const bridgePresets = {
   unbundled: {
     label: "Unbundled businesses",

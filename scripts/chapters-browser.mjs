@@ -4,6 +4,8 @@ import { bridgePresets, bridgeGroups } from '../js/data/bridge.js';
 import { canvasBlocks } from '../js/data/canvas-blocks.js';
 import { forces, presets } from '../js/data/forces.js';
 import { routes } from '../js/data/routes.js';
+import { organizationModels } from '../js/data/organization-models.js';
+import { modelPixels } from './model-pixels.mjs';
 import { forms } from '../js/data/forms.js';
 import { setLanguageCode, t } from '../js/i18n/i18n.js';
 
@@ -134,7 +136,86 @@ async function checkCases(fallback) {
     await page.close();
 }
 
+async function checkForms(fallback) {
+    const page = await open('forms', 1440, fallback);
+    const detail = page.locator('#view-forms .scenario-figure');
+    const picture = detail.locator(fallback ? '.model-viewport svg' : 'canvas');
+    await picture.waitFor();
+    const unit = detail.locator('select');
+    const tools = detail.locator('.model-tools');
+    assert.equal(await tools.isVisible(), !fallback);
+    for (const [key, model] of Object.entries(organizationModels)) {
+        await page.click(`[data-form-index="${key}"]`);
+        assert.equal(await unit.locator('option').count(), model.positions.length + 1);
+        assert.ok((await picture.getAttribute('aria-label')).includes(forms[key].name));
+        if (!fallback) {
+            const pixels = await modelPixels(page, picture);
+            assert.ok(pixels.colored > 1000 && !pixels.clipped, key);
+        }
+        await detail.locator('[data-lens="power"]').click();
+        await unit.selectOption('0');
+        assert.ok((await detail.locator('figcaption').textContent()).includes(model.risks[0]));
+    }
+    assert.equal(await page.inputValue('#model-unit'), '');
+    assert.equal(await page.getAttribute('#model-lenses [data-lens="structure"]', 'aria-pressed'), 'true');
+    await page.click('[data-form-index="political"]');
+    assert.ok(await detail.isHidden());
+    assert.ok(await page.isVisible('#detail-diagram svg'));
+    assert.ok(await page.isVisible('#detail-boundary'));
+    await page.click('[data-form-index="project"]');
+    assert.ok(await page.isHidden('#detail-boundary'));
+    for (const width of [1440, 390, 320]) {
+        await page.setViewportSize({ width, height: 920 });
+        for (const locale of ['zh', 'ja', 'ko', 'es', 'fr', 'en']) {
+            setLanguageCode(locale);
+            await page.selectOption('#language-select', locale);
+            assert.ok((await picture.getAttribute('aria-label')).includes(t(forms.project.name)));
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width} ${locale}`);
+        }
+        if (!fallback) {
+            const before = await modelPixels(page, picture);
+            assert.ok(before.colored > 500 && !before.clipped);
+            await tools.locator('[data-model-action="in"]').click();
+            assert.ok((await modelPixels(page, picture)).colored > before.colored);
+            await tools.locator('[data-model-action="reset"]').click();
+        }
+    }
+    if (!fallback) {
+        await picture.evaluate(canvas => canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+        await detail.locator('.model-viewport svg').waitFor();
+        assert.ok(await tools.isHidden());
+        assert.equal(await page.locator('#bridge-diagram canvas').count(), 1);
+    }
+    await unit.selectOption('2');
+    assert.match(await detail.locator('figcaption').textContent(), /Management risk/);
+    await page.close();
+}
+
+async function checkInspectionHandoff() {
+    const page = await open('bridge');
+    assert.equal(await page.locator('#view-forms canvas').count(), 0);
+    await page.click('[data-model-view="adjacent"]');
+    await page.selectOption('#model-unit', '2');
+    await page.selectOption('#language-select', 'zh');
+    await page.click('#bridge-open-form');
+    const figure = page.locator('#view-forms .scenario-figure');
+    await figure.locator('canvas').waitFor();
+    assert.equal(await page.textContent('#detail-title'), await page.textContent('#bridge-adjacent'));
+    await figure.locator('[data-role-index="1"]').press('Enter');
+    await page.selectOption('#language-select', 'fr');
+    setLanguageCode('fr');
+    assert.equal(await figure.locator('figcaption').textContent(), t(organizationModels.divisional.descriptions[1]));
+    await page.click('#tab-bridge');
+    assert.equal(await page.inputValue('#model-unit'), '2');
+    assert.equal(await page.getAttribute('[data-model-view="adjacent"]', 'aria-pressed'), 'true');
+    await page.close();
+    setLanguageCode('en');
+}
+
 try {
+    await checkInspectionHandoff();
+    await checkForms(false);
+    await checkForms(true);
     await checkCases(false);
     await checkCases(true);
     await checkRoutes();

@@ -88,11 +88,13 @@ grid-template-columns: minmax(0, 1.1fr) minmax(260px, 0.7fr);
 border-bottom: 1px solid var(--line-strong);
 }
 .signature {
+min-width: 0;
 position: relative;
 min-height: 300px;
 padding: 1.1rem 1.2rem 1.1rem 0;
 border-right: 1px solid var(--line);
 }
+.signature .scenario-figure { margin-top: .75rem; overflow-wrap: anywhere; }
 .signature-label {
 color: var(--muted);
 font-family: var(--mono);

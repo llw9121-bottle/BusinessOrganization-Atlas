@@ -312,6 +312,7 @@
             <div class="signature">
               <span class="signature-label">Key traits</span>
               <div id="detail-diagram"></div>
+              <p id="detail-boundary" hidden>Boundary form: power is contested, with no stable reporting structure.</p>
             </div>
             <div class="force-relation">
               <span class="force-relation-label">Force relationship</span>
@@ -483,21 +484,21 @@
             <button type="button" data-model-view="adjacent" aria-pressed="false"><span>Also consider</span><strong id="bridge-adjacent"></strong></button>
           </div>
           <figure class="scenario-figure">
-            <div id="model-lenses" role="group" aria-label="Model perspective">
+            <div id="model-lenses" class="model-lenses" role="group" aria-label="Model perspective">
               <button type="button" data-lens="structure" aria-pressed="true">Structure</button>
               <button type="button" data-lens="power" aria-pressed="false">Power</button>
               <button type="button" data-lens="collaboration" aria-pressed="false">Collaboration</button>
             </div>
             <div class="model-window">
-              <div id="bridge-diagram"></div>
-              <div id="model-tools" role="group" aria-label="View controls" hidden>
-                <button type="button" id="model-rotate" aria-label="Rotate model" aria-pressed="false" title="Rotate model"><img src="assets/vendor/lucide/rotate-3d.svg" alt=""></button>
-                <button type="button" id="model-in" aria-label="Zoom in" title="Zoom in"><img src="assets/vendor/lucide/zoom-in.svg" alt=""></button>
-                <button type="button" id="model-out" aria-label="Zoom out" title="Zoom out"><img src="assets/vendor/lucide/zoom-out.svg" alt=""></button>
-                <button type="button" id="model-reset" aria-label="Reset view" title="Reset view"><img src="assets/vendor/lucide/rotate-ccw.svg" alt=""></button>
+              <div id="bridge-diagram" class="model-viewport"></div>
+              <div id="model-tools" class="model-tools" role="group" aria-label="View controls" hidden>
+                <button type="button" id="model-rotate" data-model-action="rotate" aria-label="Rotate model" aria-pressed="false" title="Rotate model"><img src="assets/vendor/lucide/rotate-3d.svg" alt=""></button>
+                <button type="button" id="model-in" data-model-action="in" aria-label="Zoom in" title="Zoom in"><img src="assets/vendor/lucide/zoom-in.svg" alt=""></button>
+                <button type="button" id="model-out" data-model-action="out" aria-label="Zoom out" title="Zoom out"><img src="assets/vendor/lucide/zoom-out.svg" alt=""></button>
+                <button type="button" id="model-reset" data-model-action="reset" aria-label="Reset view" title="Reset view"><img src="assets/vendor/lucide/rotate-ccw.svg" alt=""></button>
               </div>
             </div>
-            <div id="model-roles" role="group" aria-label="Team roles" hidden>
+            <div id="model-roles" class="model-roles" role="group" aria-label="Team roles" hidden>
               <button type="button" data-role-index="0" aria-pressed="false"></button>
               <button type="button" data-role-index="1" aria-pressed="false"></button>
               <button type="button" data-role-index="2" aria-pressed="false"></button>

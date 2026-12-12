@@ -1,6 +1,7 @@
 // English source, followed by Chinese, Japanese, Korean, Spanish, and French.
 // Keeping the new learning vocabulary together makes coverage review explicit.
 const rows = [
+    ["Boundary form: power is contested, with no stable reporting structure.", "边界形态：各方争夺权力，没有稳定的汇报结构。", "境界形態：権力が争われ、安定した報告系統がありません。", "경계 형태: 권력 다툼으로 안정된 보고 체계가 없습니다.", "Forma límite: el poder se disputa y no hay una jerarquía estable.", "Forme limite : le pouvoir est disputé, sans hiérarchie stable."],
     ["Public information:", "公开资料：", "公開情報：", "공개 자료:", "Información pública:", "Informations publiques :"],
     ["Model interpretation:", "组织推演：", "モデルによる解釈：", "모델 해석:", "Interpretación del modelo:", "Interprétation du modèle :"],
     ["Open the case model →", "查看案例模型 →", "事例のモデルを見る →", "사례 모델 보기 →", "Ver el modelo del caso →", "Voir le modèle du cas →"],

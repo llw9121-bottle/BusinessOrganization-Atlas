@@ -1,3 +1,4 @@
+import { createInspector, renderInspector } from "./model-inspector.js";
 import { forms } from "../data/forms.js";
 import { forces } from "../data/forces.js";
 import { loadPreset } from "./lab-view.js";
@@ -284,41 +285,6 @@ function renderScenarioComparison() {
         adjustmentAdvice(savedScenario, currentResult, changes);
 }
 
-// The model viewport is independent of the scoring and comparison state.
-function renderModel(formKey) {
-    const form = forms[formKey];
-    const viewport = document.getElementById("bridge-diagram");
-    if (!modelRenderer) {
-        modelRenderer = new OrganizationModelRenderer({
-            viewport,
-            tools: document.getElementById("model-tools"),
-            roles: document.getElementById("model-roles"),
-            picker: document.getElementById("model-unit"),
-            lenses: document.getElementById("model-lenses"),
-            caption: document.getElementById("bridge-diagram-reading")
-        });
-    }
-    const modelData = organizationModels[formKey];
-    modelRenderer.render(formKey, {
-        label: t(form.name),
-        canvasLabel: `${t("Interactive organization model")}: ${t(form.name)}`,
-        roles: modelData.roles.map((role) => t(role)),
-        description: modelData.descriptions.map((description) => t(description)),
-        risks: modelData.risks.map(t),
-        overview: t("All nodes"),
-        reports: t("Reports to"),
-        independent: t("No direct supervisor"),
-        partners: t("Works with"),
-        risk: t("Management risk"),
-        captions: {
-            structure: t(formLearning[formKey].diagram),
-            power: `${t("Decision makers")}: ${modelData.decisionRoles.map(i => t(modelData.roles[i])).join(" · ")}. ${t(form.power)}`,
-            collaboration: t(modelData.flow)
-        },
-        fallbackCaption: t("2D fallback view")
-    });
-}
-
 function renderInspection() {
     const key = currentResult[modelView];
     const form = forms[key];
@@ -326,7 +292,8 @@ function renderInspection() {
     document.querySelectorAll("[data-model-view]").forEach((button) => {
         button.setAttribute("aria-pressed", String(button.dataset.modelView === modelView));
     });
-    renderModel(key);
+    modelRenderer ??= createInspector(document.querySelector("#view-bridge .scenario-figure"));
+    renderInspector(modelRenderer, key);
     document.getElementById("bridge-plain").textContent = t(formLearning[key].plain);
     document.getElementById("bridge-dominant").textContent = t(form.dominant);
     document.getElementById("bridge-anchor").textContent = t(form.anchor);

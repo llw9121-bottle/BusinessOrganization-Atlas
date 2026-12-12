@@ -44,7 +44,6 @@ export class OrganizationModelRenderer {
         this.raf = 0;
         this.resizeObserver = null;
         this.isFallback = true;
-        this.section = viewport.closest(".view");
         this.onVisibility = () => {
             if (this.visible) this.resize();
             else this.stopDrawing();
@@ -56,7 +55,7 @@ export class OrganizationModelRenderer {
     }
 
     get visible() {
-        return !document.hidden && !this.section.hidden;
+        return !document.hidden && !this.viewport.closest('[hidden]');
     }
 
     async initThree() {
@@ -156,16 +155,16 @@ export class OrganizationModelRenderer {
             const index = this.hit(event);
             this.select(index === this.selected ? null : index);
         });
-        this.tools.querySelector("#model-rotate")?.addEventListener("click", () => {
+        this.tools.querySelector('[data-model-action="rotate"]')?.addEventListener("click", () => {
             this.autoRotate = !this.autoRotate;
-            const button = this.tools.querySelector("#model-rotate");
+            const button = this.tools.querySelector('[data-model-action="rotate"]');
             button.setAttribute("aria-pressed", String(this.autoRotate));
             this.tools.classList.toggle("is-rotating", this.autoRotate);
             this.requestDraw();
         });
-        this.tools.querySelector("#model-in")?.addEventListener("click", () => this.setZoom(this.zoom + .12));
-        this.tools.querySelector("#model-out")?.addEventListener("click", () => this.setZoom(this.zoom - .12));
-        this.tools.querySelector("#model-reset")?.addEventListener("click", () => this.resetView());
+        this.tools.querySelector('[data-model-action="in"]')?.addEventListener("click", () => this.setZoom(this.zoom + .12));
+        this.tools.querySelector('[data-model-action="out"]')?.addEventListener("click", () => this.setZoom(this.zoom - .12));
+        this.tools.querySelector('[data-model-action="reset"]')?.addEventListener("click", () => this.resetView());
         this.roles.querySelectorAll("[data-role-index]").forEach((button) => {
             button.addEventListener("click", () => {
                 const next = Number(button.dataset.roleIndex);
@@ -258,7 +257,7 @@ export class OrganizationModelRenderer {
         this.rotation = { x: 0, y: 0 };
         this.setZoom(1);
         this.autoRotate = false;
-        this.tools?.querySelector("#model-rotate")?.setAttribute("aria-pressed", "false");
+        this.tools?.querySelector('[data-model-action="rotate"]')?.setAttribute("aria-pressed", "false");
         this.tools?.classList.remove("is-rotating");
         this.applyRotation();
     }

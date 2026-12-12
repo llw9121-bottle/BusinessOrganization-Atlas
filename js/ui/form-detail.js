@@ -5,8 +5,35 @@ import { applyStaticTranslations, getLanguage, t } from "../i18n/i18n.js";
 import { escapeHtml, structureSvg } from "../core/html.js";
 import { applyBridgeSelection } from "./bridge-view.js";
 import { showView } from "./navigation.js";
+import { createInspector, renderInspector } from "./model-inspector.js";
 
 let activeFormDetail = "personal";
+let inspector;
+const signature = document.getElementById('detail-diagram');
+// Capture untranslated controls before Bridge attaches its canvas and node data.
+const figure = document.querySelector('#view-bridge .scenario-figure').cloneNode(true);
+figure.querySelectorAll('[id]').forEach(element => element.id = `detail-${element.id}`);
+figure.querySelector('select').setAttribute('aria-controls', figure.querySelector('figcaption').id);
+
+function renderDetailModel() {
+    if (document.getElementById('view-forms').hidden) return;
+    const boundary = activeFormDetail === 'political';
+    signature.hidden = !boundary;
+    document.getElementById('detail-boundary').hidden = !boundary;
+    figure.hidden = boundary;
+    if (boundary) {
+        inspector?.stopDrawing();
+        const form = forms.political;
+        signature.innerHTML = structureSvg(form.diagram, t(`${form.name} structural signature`), t(formLearning.political.diagram));
+        return;
+    }
+    if (!inspector) {
+        signature.after(figure);
+        applyStaticTranslations(figure);
+        inspector = createInspector(figure);
+    }
+    renderInspector(inspector, activeFormDetail);
+}
 
 function updateFormDetail(formKey) {
     activeFormDetail = formKey;
@@ -22,7 +49,7 @@ function updateFormDetail(formKey) {
     document.getElementById("detail-title").textContent = t(form.name);
     document.getElementById("detail-plain").textContent = t(formLearning[formKey].plain);
     document.getElementById("detail-lead").textContent = t(form.summary);
-    document.getElementById("detail-diagram").innerHTML = structureSvg(form.diagram, t(`${form.name} structural signature`), t(formLearning[formKey].diagram));
+    renderDetailModel();
     document.getElementById("detail-dominant").textContent = t(form.dominant);
     document.getElementById("detail-anchor").textContent = t(form.anchor);
     document.getElementById("detail-balance").textContent = t(form.balance);
@@ -80,6 +107,9 @@ export function renderFormDetail() {
 }
 
 export function initFormDetail() {
+    document.addEventListener('atlas:view-change', event => {
+        if (event.detail === 'forms') renderDetailModel();
+    });
     ["compare-form-a", "compare-form-b"].forEach((id) => document.getElementById(id).addEventListener("change", renderComparison));
     document.querySelectorAll("[data-form-index]").forEach((button) => {
         button.addEventListener("click", () => updateFormDetail(button.dataset.formIndex));

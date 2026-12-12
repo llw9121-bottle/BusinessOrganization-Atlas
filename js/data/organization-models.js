@@ -137,3 +137,23 @@ export const organizationModels = {
 export function unitRole(index) {
     return index === 0 ? 0 : index < 4 ? 1 : 2;
 }
+
+// Reporting is directed; collaboration is symmetric. Layout alone is not a change.
+function relationship(model, [a,b]) {
+    if (model.reporting.some(([x,y]) => x === a && y === b)) return `report:${a}:${b}`;
+    return `peer:${Math.min(a,b)}:${Math.max(a,b)}`;
+}
+
+export function modelDelta(model, other) {
+    const changed = [], exclusive = [];
+    const supervisor = (m, i) => m.reporting.find(([,report]) => report === i)?.[0];
+    model.positions.forEach((_, i) => {
+        const role = unitRole(i);
+        if (!other.positions[i]) exclusive.push(i);
+        else if (model.roles[role] !== other.roles[role] || supervisor(model, i) !== supervisor(other, i) ||
+            model.decisionRoles.includes(role) !== other.decisionRoles.includes(role)) changed.push(i);
+    });
+    const existing = new Set([...other.edges, ...other.exchanges].map(edge => relationship(other, edge)));
+    const links = [...model.edges, ...model.exchanges].filter(edge => !existing.has(relationship(model, edge)));
+    return { changed, exclusive, links };
+}

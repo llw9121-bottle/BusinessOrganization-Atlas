@@ -16,7 +16,9 @@ function cssColor(name, fallback) {
 }
 
 export class OrganizationModelRenderer {
-    constructor({ viewport, tools, roles, picker, lenses, caption }) {
+    constructor({ viewport, tools, roles, picker, lenses, caption, onNavigate, onModeChange }) {
+        this.onNavigate = onNavigate;
+        this.onModeChange = onModeChange;
         this.viewport = viewport;
         this.tools = tools;
         this.roles = roles;
@@ -63,7 +65,7 @@ export class OrganizationModelRenderer {
             if (this.disposed) return;
             const canvas = document.createElement("canvas");
             const context = canvas.getContext("webgl2", { alpha: true, antialias: true });
-            if (!context) return;
+            if (!context) return this.useFallback();
             this.three = THREE;
             this.ray = new THREE.Raycaster();
             this.scene = new THREE.Scene();
@@ -101,16 +103,19 @@ export class OrganizationModelRenderer {
             this.resizeObserver = new ResizeObserver(() => this.resize());
             this.resizeObserver.observe(this.viewport);
             this.resize();
+            this.onModeChange?.(true);
         } catch {
             this.useFallback();
         }
     }
 
     useFallback() {
+        if (this.disposed) return;
         this.dispose();
         this.isFallback = true;
         this.autoRotate = false;
         this.renderFallback();
+        this.onModeChange?.(false);
     }
 
     hit(event) {
@@ -196,14 +201,14 @@ export class OrganizationModelRenderer {
             if (this.pointers.size === 2) {
                 const other = [...this.pointers.values()].find(point => point !== event);
                 const distance = point => Math.hypot(point.clientX - other.clientX, point.clientY - other.clientY);
-                if (distance(previous) > 1) this.setZoom(this.zoom * distance(event) / distance(previous));
+                if (distance(previous) > 1) this.navigate(this.zoom * distance(event) / distance(previous));
                 return;
             }
             // Native pan-y owns vertical touch drags; mouse and pen can also tilt.
             if (event.pointerType === "touch" && Math.abs(dy) > Math.abs(dx)) return;
             this.rotation.y += dx * .009;
             if (event.pointerType !== "touch") this.rotation.x = Math.max(-.72, Math.min(.45, this.rotation.x + dy * .006));
-            this.applyRotation();
+            this.navigate(this.zoom);
         });
         ["pointerup", "pointercancel", "lostpointercapture"].forEach((eventName) => this.viewport.addEventListener(eventName, (event) => {
             if (!this.pointers.delete(event.pointerId) || this.pointers.size) return;
@@ -218,8 +223,19 @@ export class OrganizationModelRenderer {
         this.viewport.addEventListener("wheel", (event) => {
             if (this.isFallback) return;
             event.preventDefault();
-            this.setZoom(this.zoom + (event.deltaY < 0 ? .08 : -.08));
+            this.navigate(this.zoom + (event.deltaY < 0 ? .08 : -.08));
         }, { passive: false });
+    }
+
+    navigate(zoom, rotation = this.rotation) {
+        this.setView(zoom, rotation);
+        this.onNavigate?.(this.zoom, this.rotation);
+    }
+
+    setView(zoom, rotation) {
+        this.rotation = { ...rotation };
+        this.setZoom(zoom);
+        this.applyRotation();
     }
 
     setZoom(value) {
@@ -291,6 +307,8 @@ export class OrganizationModelRenderer {
     linkStyle(a, b) {
         const model = organizationModels[this.modelKey];
         const matches = ([x,y]) => (x === a && y === b) || (x === b && y === a);
+        const { delta, highlight } = this.content;
+        if (delta) return delta.links.some(matches) ? [highlight, 1] : [EDGE_COLOR, .55];
         const report = model.reporting.some(matches);
         if (this.lens === 'collaboration') {
             return report ? [EDGE_COLOR, .42] : [ROLE_COLORS[1], 1];
@@ -323,6 +341,8 @@ export class OrganizationModelRenderer {
         const unit = this.hovered ?? this.selected;
         const role = unit === null ? this.activeRole : unitRole(unit);
         if (this.picker) this.updateInspector(unit, role);
+        const { delta, highlight } = this.content;
+        const marked = i => delta && (delta.changed.includes(i) || delta.exclusive.includes(i));
         const opacity = i => {
             if (role === null) return this.lens === 'power' && !decision(i) ? .25 : 1;
             if (i === unit || (unit === null && unitRole(i) === role)) return 1;
@@ -338,16 +358,26 @@ export class OrganizationModelRenderer {
             link.line.visible = strength > 0;
         }
         this.nodeMeshes.forEach((mesh, i) => {
+            if (delta) {
+                const color = marked(i) ? highlight : EDGE_COLOR;
+                mesh.material.color.set(color);
+                mesh.material.emissive.set(color);
+            }
             mesh.material.opacity = opacity(i);
             mesh.material.emissiveIntensity = i === unit ? .55 : decision(i) ? .38 : .22;
         });
         this.viewport.querySelectorAll('line').forEach(line => {
             const [color, strength] = this.linkStyle(+line.dataset.a, +line.dataset.b);
+            line.toggleAttribute('data-changed', Boolean(delta && strength === 1));
             line.setAttribute('stroke', color);
             line.setAttribute('opacity', strength);
             line.setAttribute('stroke-width', strength === 1 ? '.085' : '.055');
         });
         this.viewport.querySelectorAll('[data-unit]').forEach((rect, i) => {
+            if (delta) {
+                rect.toggleAttribute('data-changed', marked(i));
+                rect.setAttribute('fill', marked(i) ? highlight : EDGE_COLOR);
+            }
             rect.setAttribute('opacity', opacity(i));
             rect.setAttribute('stroke', i === unit || decision(i) ? '#16181d' : 'none');
             rect.setAttribute('stroke-width', '.08');
@@ -390,7 +420,8 @@ export class OrganizationModelRenderer {
         const THREE = this.three;
         const model = organizationModels[modelKey];
         this.viewport.classList.remove("is-fallback");
-        this.resetView();
+        if (!content.delta) this.resetView();
+        else this.applyRotation();
         const animate = this.nodeMeshes.length && this.visible && !this.motion.matches;
         const material = color => new THREE.MeshStandardMaterial({
             color,

@@ -1,6 +1,12 @@
 // English source, followed by Chinese, Japanese, Korean, Spanish, and French.
 // Keeping the new learning vocabulary together makes coverage review explicit.
 const rows = [
+    ["Synchronized views", "同步视角", "視点を同期", "동기화된 시점", "Vistas sincronizadas", "Vues synchronisées"],
+    ["Changed units", "职责或汇报关系变化的节点", "役割・報告先の変更", "역할 또는 보고 관계 변경", "Unidades modificadas", "Unités modifiées"],
+    ["Removed units", "移除节点", "削除された単位", "삭제된 단위", "Unidades eliminadas", "Unités supprimées"],
+    ["Added units", "新增节点", "追加された単位", "추가된 단위", "Unidades añadidas", "Unités ajoutées"],
+    ["Removed links", "移除连接", "削除された接続", "삭제된 연결", "Conexiones eliminadas", "Liens supprimés"],
+    ["Added links", "新增连接", "追加された接続", "추가된 연결", "Conexiones añadidas", "Liens ajoutés"],
     ["Decision making", "决策方式", "意思決定", "의사 결정 방식", "Toma de decisiones", "Prise de décision"],
     ["Coordination mechanism", "协调机制", "調整の仕組み", "조정 방식", "Mecanismo de coordinación", "Mode de coordination"],
     ["Main advantage", "主要优势", "主な強み", "주요 강점", "Ventaja principal", "Atout principal"],

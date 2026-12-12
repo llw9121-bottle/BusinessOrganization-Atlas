@@ -51,6 +51,19 @@ async function checkComparison(page) {
         assert.ok(pixels.colored > 1000 && !pixels.clipped);
         assert.match(await canvas.getAttribute('aria-label'), side ? /B · Current scenario/ : /A · Saved scenario/);
     }
+    const pictures = () => Promise.all([0,1].map(i => models.nth(i).locator('canvas').screenshot()));
+    const original = await pictures();
+    const box = await models.first().locator('canvas').boundingBox();
+    await page.mouse.move(box.x + 80, box.y + 100);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 146, box.y + 115, { steps: 3 });
+    await page.mouse.up();
+    const rotated = await pictures();
+    assert.ok(rotated.every((pic,i) => !pic.equals(original[i])), 'Drag must rotate both views');
+    await panel.locator('[data-pair-action="in"]').press('Enter');
+    assert.ok((await pictures()).every((pic,i) => !pic.equals(rotated[i])), 'Zoom must affect both views');
+    await panel.locator('[data-pair-action="reset"]').click();
+    assert.ok((await pictures()).every((pic,i) => pic.equals(original[i])));
     const rows = panel.locator('tbody tr');
     const column = side => rows.locator(`td:nth-of-type(${side})`).allTextContents();
     assert.equal(await rows.count(), 7);
@@ -397,6 +410,18 @@ async function checkFallback(mode) {
     assert.match(await page.textContent('#bridge-diagram-reading'), /Headquarters.*Management risk/);
     await page.selectOption('#model-unit', '4');
     assert.match(await page.textContent('#bridge-diagram-reading'), /Division heads 1/);
+    await page.click('#bridge-save');
+    await page.click('[data-bridge-preset="open"]');
+    const panel = page.locator('#scenario-comparison');
+    if (mode === 'loss') {
+        await panel.locator('canvas').first().evaluate(canvas => canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+    }
+    await panel.locator('#compare-A svg').waitFor();
+    assert.equal(await panel.locator('#compare-A line[data-changed]').count(), 2);
+    assert.equal(await panel.locator('#compare-A rect[data-changed]').count(), 13);
+    assert.match(await panel.locator('.compare-delta').textContent(), /Managers 1 ↔ Managers 2/);
+    assert.equal(await panel.locator('#compare-B line[data-changed]').count(), 15);
+    assert.ok(await panel.locator('.compare-tools').isHidden());
     await page.close();
 }
 

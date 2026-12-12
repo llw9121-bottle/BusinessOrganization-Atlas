@@ -238,7 +238,20 @@ const { formLearning, canvasConnections, searchExample, lessonNotes } = await im
 const formKeys = Object.keys(forms);
 assert.deepEqual(Object.keys(formLearning), formKeys, "Every form needs a plain-language explanation and diagram caption.");
 const learningSources = [];
-const { organizationModels, unitRole } = await import(dataUrl("organization-models.js"));
+const { organizationModels, unitRole, modelDelta } = await import(dataUrl("organization-models.js"));
+for (const a of Object.values(organizationModels)) {
+    for (const b of Object.values(organizationModels)) {
+        const before = modelDelta(a, b), after = modelDelta(b, a);
+        assert.equal(before.exclusive.length - after.exclusive.length, a.positions.length - b.positions.length);
+        assert.deepEqual(before.changed, after.changed);
+        assert.equal(before.links.length - after.links.length, a.edges.length + a.exchanges.length - b.edges.length - b.exchanges.length);
+        if (a === b) assert.deepEqual(before, { changed: [], exclusive: [], links: [] });
+    }
+}
+const { programmed, project, professional } = organizationModels;
+assert.deepEqual(modelDelta(programmed, project).links, [[1,2], [2,3]]);
+assert.deepEqual(modelDelta(programmed, professional).exclusive, [10,11,12]);
+assert.ok(modelDelta(programmed, professional).links.some(([a,b]) => a === 0 && b === 2), 'Reporting replaced by peer link');
 assert.deepEqual(Object.keys(organizationModels).sort(), formKeys.filter(key => key !== "political").sort());
 for (const [key, model] of Object.entries(organizationModels)) {
     const { roles, descriptions, positions, sizes } = model;

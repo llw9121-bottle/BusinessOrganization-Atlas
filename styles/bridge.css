@@ -245,6 +245,14 @@
 .compare-viewport canvas { cursor: grab; touch-action: pan-y; }
 .compare-viewport .is-dragging { cursor: grabbing; }
 .compare-switch { display: none; }
+.compare-tools { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .25rem; padding: .375rem 0; }
+.compare-tools span { color: var(--muted); font-size: .8125rem; margin-inline-end: .5rem; }
+.compare-tools button { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; border: 1px solid transparent; background: none; }
+.compare-tools button:is(:hover, :focus-visible) { border-color: var(--teal); background: var(--light); }
+.compare-tools img { width: 20px; height: 20px; }
+.compare-delta summary { cursor: pointer; padding-block: .75rem; color: var(--teal); font-size: .875rem; }
+.compare-delta { border-block: 1px solid var(--line); }
+.compare-delta p { padding-bottom: .5rem; }
 .scenario-matrix { width: 100%; table-layout: fixed; border-collapse: collapse; margin-block: 1rem; font-size: .875rem; }
 .scenario-matrix :is(th, td) { text-align: start; vertical-align: top; border-bottom: 1px solid var(--line); padding: .75rem; }
 .scenario-matrix thead td { width: 18%; }

@@ -5,7 +5,7 @@ import { bridgeGroups, bridgePresets, bridgeTensionRules } from "../data/bridge.
 import { applyStaticTranslations, t } from "../i18n/i18n.js";
 import { escapeHtml } from "../core/html.js";
 import { diagrams } from "../data/diagrams.js";
-import { organizationModels } from "../data/organization-models.js";
+import { organizationModels, modelDelta } from "../data/organization-models.js";
 import { OrganizationModelRenderer } from "./organization-model-renderer.js";
 
 const bridgeGroupOrder = ["customer", "value", "economics", "boundary"];
@@ -148,6 +148,26 @@ function comparisonTable(a, b) {
         }).join('')}</tbody></table>`;
 }
 
+function describeDelta([a,b]) {
+    if (a.modelKey === b.modelKey) return `<p>${text('Same primary form')}</p>`;
+    const rows = [
+        ['Changed units', a.content.delta.changed.map(i => `${a.unitName(i)} → ${b.unitName(i)}`)]
+    ];
+    [a,b].forEach((renderer, i) => {
+        const { exclusive, links } = renderer.content.delta;
+        const model = organizationModels[renderer.modelKey];
+        rows.push([i ? 'Added units' : 'Removed units', exclusive.map(n => renderer.unitName(n))]);
+        rows.push([i ? 'Added links' : 'Removed links', links.map(([x,y]) => {
+            const report = model.reporting.some(([m,r]) => m === x && r === y);
+            return report ? `${renderer.unitName(y)} · ${t('Reports to')}: ${renderer.unitName(x)}`
+                : `${renderer.unitName(x)} ↔ ${renderer.unitName(y)}`;
+        })]);
+    });
+    const changes = rows.filter(([,items]) => items.length);
+    return `<details><summary>${changes.map(([label,items]) => `${text(label)}: ${items.length}`).join(' · ')}</summary>
+        <dl>${changes.map(([label,items]) => `<div><dt>${text(label)}</dt><dd>${items.map(escapeHtml).join(' · ')}</dd></div>`).join('')}</dl></details>`;
+}
+
 function renderModelPair(panel) {
     const sides = ['A', 'B'];
     if (!comparisonModels.length) {
@@ -155,7 +175,8 @@ function renderModelPair(panel) {
             ${sides.map(side => `<button type="button" data-compare-side="${side}" aria-controls="compare-${side}"></button>`).join('')}
             </div><div class="compare-models">${sides.map(side => `<figure id="compare-${side}">
                 <figcaption><span></span><strong></strong></figcaption><div class="compare-viewport"></div></figure>`).join('')}</div>
-            <div class="compare-details"></div>`;
+            <div class="compare-tools" role="group" hidden><span></span></div>
+            <div class="compare-delta"></div><div class="compare-details"></div>`;
         const buttons = panel.querySelectorAll('[data-compare-side]');
         const figures = panel.querySelectorAll('figure');
         function selectSide(index) {
@@ -166,8 +187,29 @@ function renderModelPair(panel) {
         }
         buttons.forEach((button, i) => button.addEventListener('click', () => selectSide(i)));
         selectSide(1);
-        comparisonModels = Array.from(figures, figure => new OrganizationModelRenderer({ viewport: figure.querySelector('.compare-viewport') }));
+        const tools = panel.querySelector('.compare-tools');
+        comparisonModels = Array.from(figures, (figure, i) => new OrganizationModelRenderer({
+            viewport: figure.querySelector('.compare-viewport'),
+            onNavigate: (zoom, rotation) => comparisonModels[1-i].setView(zoom, rotation),
+            onModeChange: ready => {
+                if (!ready) comparisonModels[1-i].useFallback();
+                tools.hidden = comparisonModels.some(model => model.isFallback);
+            }
+        }));
+        tools.addEventListener('click', event => {
+            const action = event.target.closest('button')?.dataset.pairAction;
+            if (!action) return;
+            const [model] = comparisonModels;
+            if (action === 'reset') model.navigate(1, { x: 0, y: 0 });
+            if (action === 'rotate') model.navigate(model.zoom, { ...model.rotation, y: model.rotation.y + Math.PI / 8 });
+            if (action === 'in' || action === 'out') model.navigate(model.zoom + (action === 'in' ? .12 : -.12));
+        });
     }
+    const tools = panel.querySelector('.compare-tools');
+    tools.setAttribute('aria-label', t('Synchronized views'));
+    tools.innerHTML = `<span>${text('Synchronized views')}</span>` + [
+        ['rotate','Rotate model','rotate-3d'], ['in','Zoom in','zoom-in'], ['out','Zoom out','zoom-out'], ['reset','Reset view','rotate-ccw']
+    ].map(([action,title,icon]) => `<button type="button" data-pair-action="${action}" aria-label="${text(title)}" title="${text(title)}"><img src="assets/vendor/lucide/${icon}.svg" alt=""></button>`).join('');
     panel.querySelector('h3').textContent = t('Your comparison');
     panel.querySelector('.compare-switch').setAttribute('aria-label', t('Compare scenarios'));
     comparisonModels.forEach((renderer, i) => {
@@ -179,8 +221,12 @@ function renderModelPair(panel) {
         caption.querySelector('span').textContent = title;
         caption.querySelector('strong').textContent = form;
         const label = `${title}: ${form}`;
-        renderer.render(scenario.primary, { label, canvasLabel: label });
+        const model = organizationModels[scenario.primary];
+        const other = organizationModels[(i ? savedScenario : currentResult).primary];
+        renderer.render(scenario.primary, { label, canvasLabel: label, roles: model.roles.map(t),
+            delta: modelDelta(model, other), highlight: i ? '#b02a1e' : '#1f5c8a' });
     });
+    panel.querySelector('.compare-delta').innerHTML = describeDelta(comparisonModels);
 }
 
 function renderScenarioComparison() {

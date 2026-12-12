@@ -375,11 +375,6 @@ button, .studio-button { transition: background 160ms ease, color 160ms ease, bo
 .bridge-tension .response { color: var(--ink-soft); }
 .scenario-comparison { padding: 1.25rem; border-radius: var(--radius); border: 1px solid var(--line-strong); background: var(--surface); }
 .scenario-comparison h3 { font-size: 1.125rem; }
-.scenario-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-block: 1rem; }
-.scenario-pair > div { padding: .8rem; border: 1px solid var(--line); background: var(--paper); min-width: 0; }
-.scenario-pair > div:last-child { border-color: var(--line-strong); background: var(--accent-soft); }
-.scenario-pair strong, .scenario-pair small { display: block; font-size: .875rem; margin-top: .4rem; }
-.scenario-pair small { color: var(--muted); font-size: .75rem; }
 .scenario-comparison dl { margin: 0; }
 .scenario-comparison dl > div { padding-block: .7rem; border-top: 1px solid var(--line); }
 .scenario-comparison dt { font-size: .75rem; color: var(--muted); margin-bottom: .4rem; }

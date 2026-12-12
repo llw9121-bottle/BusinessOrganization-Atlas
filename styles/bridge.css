@@ -234,7 +234,15 @@
 .scenario-action h4 { color: var(--teal); }
 .scenario-action p { color: var(--ink); font-weight: 500; }
 #bridge-open-form { margin-top: var(--space-4); }
-#scenario-comparison { margin-top: var(--space-4); }
+#scenario-comparison { margin-top: var(--space-4); scroll-margin-top: 6rem; overflow-wrap: anywhere; }
+.scenario-matrix { width: 100%; table-layout: fixed; border-collapse: collapse; margin-block: 1rem; font-size: .875rem; }
+.scenario-matrix :is(th, td) { text-align: start; vertical-align: top; border-bottom: 1px solid var(--line); padding: .75rem; }
+.scenario-matrix thead td { width: 18%; }
+.scenario-matrix thead th:first-of-type { color: var(--teal); }
+.scenario-matrix thead th:last-child { color: var(--accent-deep); }
+.scenario-matrix tbody th { color: var(--muted); font-size: .8125rem; }
+.scenario-matrix strong { display: block; margin-bottom: .25rem; }
+.scenario-matrix .changed { background: var(--accent-soft); }
 .scenario-reasons { border-bottom: 1px solid var(--line-strong); }
 .scenario-reasons summary { padding-block: var(--space-4); cursor: pointer; color: var(--teal); font-weight: 500; }
 .scenario-analysis { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--space-6); padding-block: var(--space-4); }
@@ -287,7 +295,12 @@
     .model-window, #bridge-diagram { min-height: 260px; }
     #bridge-diagram .model-canvas { height: 260px; }
     .scenario-views button { overflow-wrap: anywhere; padding: .5rem; font-size: .875rem; }
-    #scenario-comparison .scenario-pair { grid-template-columns: minmax(0,1fr); }
+    #scenario-comparison { padding: .75rem; }
+    .scenario-matrix :is(thead, tbody) { display: block; }
+    .scenario-matrix tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .scenario-matrix :is(td, th) { padding: .5rem; font-size: .8125rem; }
+    .scenario-matrix thead td { display: none; }
+    .scenario-matrix tbody th { grid-column: 1 / -1; border: 0; padding-bottom: .25rem; }
 }
 @media (max-width: 680px), (pointer: coarse) {
     #model-tools {

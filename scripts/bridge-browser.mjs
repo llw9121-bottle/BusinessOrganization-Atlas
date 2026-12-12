@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { forms } from "../js/data/forms.js";
+import { bridgePresets } from "../js/data/bridge.js";
+import { modelProfiles } from "../js/data/model-profiles.js";
 import { organizationModels } from "../js/data/organization-models.js";
 import { setLanguageCode, t } from "../js/i18n/i18n.js";
 
@@ -34,6 +36,29 @@ async function openBridge(options = {}, mode = "normal") {
     return page;
 }
 
+async function checkComparison(page) {
+    await page.click('#bridge-save');
+    await page.click('[data-bridge-preset="unbundled"]');
+    await page.click('#bridge-compare');
+    const panel = page.locator('#scenario-comparison');
+    const rows = panel.locator('tbody tr');
+    const column = side => rows.locator(`td:nth-of-type(${side})`).allTextContents();
+    assert.equal(await rows.count(), 7);
+    const saved = await column(1);
+    assert.ok(saved[0].includes(bridgePresets.multi_sided.label));
+    assert.ok(saved[1].includes(forms.programmed.name));
+    assert.deepEqual(saved.slice(2, 5), [forms.programmed.power, forms.programmed.coordination, modelProfiles.programmed.value]);
+    assert.ok(saved[5] && saved[6]);
+    assert.ok((await column(2))[1].includes(forms.divisional.name));
+    await page.selectOption('[data-bridge-group="value"]', 'novelty');
+    await page.click('[data-model-view="adjacent"]');
+    assert.deepEqual(await column(1), saved);
+    assert.ok((await column(2))[0].includes('Novelty'));
+    await page.click('#bridge-clear');
+    assert.equal(await panel.textContent(), '');
+    await page.click('#bridge-reset');
+}
+
 async function checkScores(page) {
     const cases = [
         ["unbundled", "divisional", "professional", [["professional", 9], ["divisional", 6], ["project", 2]]],
@@ -57,10 +82,10 @@ async function checkScores(page) {
     await page.selectOption('[data-bridge-group="customer"]', "mass");
     assert.equal(await page.inputValue("#scenario-preset-select"), "");
     assert.doesNotMatch(await page.textContent("#bridge-fit-state"), /Case interpretation/);
-    assert.equal(await page.locator(".scenario-pair > div").count(), 2);
+    assert.equal(await page.locator(".scenario-matrix thead th").count(), 2);
     await page.click("#bridge-undo");
     assert.equal(await page.inputValue("#scenario-preset-select"), "open");
-    assert.equal(await page.locator(".scenario-pair").count(), 0);
+    assert.equal(await page.locator(".scenario-matrix").count(), 0);
     await page.click("#bridge-clear");
     await page.click("#bridge-reset");
     assert.equal(await page.inputValue("#scenario-preset-select"), "multi_sided");
@@ -352,8 +377,9 @@ async function checkFallback(mode) {
 }
 
 try {
-    await checkEvolution();
     const desktop = await openBridge();
+    await checkComparison(desktop);
+    await checkEvolution();
     await checkPerspectives(desktop);
     const initial = await modelPixels(desktop);
     assert.ok(initial.colored > 1000 && !initial.clipped, "Desktop model missing or clipped");

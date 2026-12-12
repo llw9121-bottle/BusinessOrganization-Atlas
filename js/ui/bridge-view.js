@@ -124,22 +124,38 @@ function renderStructureResolution(ranked, presetKey) {
         structureResolutionSvg(ranked, Math.max(1, ranked[0].value)) + `<ul>${scores}</ul>`;
 }
 
+const text = source => escapeHtml(t(source));
+
+function comparisonTable(a, b) {
+    const rows = [
+        ["Business model", s => {
+            const choices = bridgeGroupOrder.map(group => text(bridgeGroups[group].options[s.selection[group]].label));
+            return `<strong>${text(bridgePresets[s.presetKey]?.label || "Custom scenario")}</strong>${choices.join(' · ')}`;
+        }],
+        ["Organizational form", s => `<strong>${text(forms[s.primary].name)}</strong>${text("Also consider")}: ${text(forms[s.adjacent].name)}`],
+        ["Decision making", s => text(forms[s.primary].power)],
+        ["Coordination mechanism", s => text(forms[s.primary].coordination)],
+        ["Main advantage", s => text(modelProfiles[s.primary].value)],
+        ["Key risk", s => text(s.tension.body)],
+        ["Management focus", s => text(s.tension.response)]
+    ];
+    return `<table class="scenario-matrix" aria-label="${text('Your comparison')}">
+        <thead><tr><td></td><th scope="col">A · ${text('Saved scenario')}</th><th scope="col">B · ${text('Current scenario')}</th></tr></thead>
+        <tbody>${rows.map(([label, value]) => {
+            const before = value(a), after = value(b);
+            return `<tr><th scope="row">${text(label)}</th><td>${before}</td><td${before !== after ? ' class="changed"' : ''}>${after}</td></tr>`;
+        }).join('')}</tbody></table>`;
+}
+
 function renderScenarioComparison() {
     const panel = document.getElementById("scenario-comparison");
     panel.hidden = !savedScenario;
     document.getElementById("bridge-clear").hidden = !savedScenario;
     document.getElementById("bridge-compare").hidden = !savedScenario;
     document.getElementById("bridge-save").hidden = Boolean(savedScenario);
-    if (!savedScenario) return;
+    if (!savedScenario) return panel.replaceChildren();
 
     const changes = bridgeGroupOrder.filter((group) => savedScenario.selection[group] !== bridgeSelection[group]);
-    const describe = (scenario, title) => {
-        const form = forms[scenario.primary];
-        return `<div><span class="studio-label">${escapeHtml(t(title))}</span>
-            <strong>${escapeHtml(t(form.name))}</strong>
-            <small>${escapeHtml(t("Also consider"))}: ${escapeHtml(t(forms[scenario.adjacent].name))}</small>
-            <p>${escapeHtml(t(form.coordination))}</p><p>${escapeHtml(t(scenario.tension.response))}</p></div>`;
-    };
     const differences = changes.map((group) => {
         const before = bridgeGroups[group].options[savedScenario.selection[group]];
         const after = selectedBridgeOption(group);
@@ -148,7 +164,7 @@ function renderScenarioComparison() {
             <p>${escapeHtml(t(after.insight))}</p></dd></div>`;
     }).join("");
     panel.innerHTML = `<h3>${escapeHtml(t("Your comparison"))}</h3>` + (changes.length
-        ? `<div class="scenario-pair">${describe(savedScenario, "Saved scenario")}${describe(currentResult, "Current scenario")}</div><dl>${differences}</dl>`
+        ? `${comparisonTable(savedScenario, currentResult)}<dl>${differences}</dl>`
         : `<p>${escapeHtml(t("Saved. Change one choice to see what follows."))}</p>`);
 }
 
@@ -255,7 +271,7 @@ export function updateBridge() {
     const fitState = preset?.fitState ||
         (strainsPrimary ? "Needs a combination" : calculated.spread <= 2 ? "Hybrid opportunity" : "Natural fit");
     const tensions = matchedBridgeTensions(activeBridgePreset, primary);
-    currentResult = { primary, adjacent, selection: { ...bridgeSelection }, tension: tensions[0], summary: preset?.summary || profile.fit };
+    currentResult = { primary, adjacent, presetKey: activeBridgePreset, selection: { ...bridgeSelection }, tension: tensions[0], summary: preset?.summary || profile.fit };
     document.getElementById("bridge-primary").textContent = t(forms[primary].name);
     document.getElementById("bridge-adjacent").textContent = t(forms[adjacent].name);
     document.getElementById("bridge-fit-state").textContent = preset ? `${t("Case interpretation")} · ${t(fitState)}` : t(fitState);

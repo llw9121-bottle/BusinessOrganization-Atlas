@@ -1,6 +1,11 @@
 // English source, followed by Chinese, Japanese, Korean, Spanish, and French.
 // Keeping the new learning vocabulary together makes coverage review explicit.
 const rows = [
+    ["Decision making", "决策方式", "意思決定", "의사 결정 방식", "Toma de decisiones", "Prise de décision"],
+    ["Coordination mechanism", "协调机制", "調整の仕組み", "조정 방식", "Mecanismo de coordinación", "Mode de coordination"],
+    ["Main advantage", "主要优势", "主な強み", "주요 강점", "Ventaja principal", "Atout principal"],
+    ["Key risk", "核心风险", "主なリスク", "핵심 위험", "Riesgo principal", "Risque majeur"],
+    ["Management focus", "管理重点", "管理の重点", "관리 중점", "Prioridad de gestión", "Priorité de gestion"],
     ["Model perspective", "观察视角", "モデルの視点", "모델 관점", "Perspectiva del modelo", "Point de vue sur le modèle"],
     ["Decision makers", "主要决策角色", "主な意思決定者", "주요 의사 결정자", "Responsables de las decisiones", "Décideurs principaux"],
     ["Structure", "结构", "構造", "구조", "Estructura", "Structure"],

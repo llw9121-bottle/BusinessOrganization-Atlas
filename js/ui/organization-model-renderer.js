@@ -6,6 +6,7 @@ const EDGE_COLOR = "#8d98a6";
 const GRID_COLOR = "#dbe0e6";
 const MIN_ZOOM = 0.72;
 const MAX_ZOOM = 1.75;
+const FIT_ASPECT = 1.3;
 
 function cssColor(name, fallback) {
     if (typeof document === "undefined") return fallback;
@@ -36,7 +37,7 @@ export class OrganizationModelRenderer {
         this.zoom = 1;
         this.rotation = { x: -.12, y: .5 };
         this.autoRotate = false;
-        this.drag = null;
+        this.pointers = new Map();
         this.raf = 0;
         this.resizeObserver = null;
         this.isFallback = true;
@@ -126,20 +127,31 @@ export class OrganizationModelRenderer {
             });
         });
         this.viewport.addEventListener("pointerdown", (event) => {
-            if (this.isFallback || event.button !== 0) return;
-            this.drag = { x: event.clientX, y: event.clientY };
+            if (this.isFallback || event.button !== 0 || this.pointers.size >= 2) return;
+            this.pointers.set(event.pointerId, event);
             this.viewport.setPointerCapture(event.pointerId);
             this.renderer.domElement.classList.add("is-dragging");
         });
         this.viewport.addEventListener("pointermove", (event) => {
-            if (!this.drag) return;
-            this.rotation.y += (event.clientX - this.drag.x) * .009;
-            this.rotation.x = Math.max(-.72, Math.min(.45, this.rotation.x + (event.clientY - this.drag.y) * .006));
-            this.drag = { x: event.clientX, y: event.clientY };
+            const previous = this.pointers.get(event.pointerId);
+            if (!previous) return;
+            const dx = event.clientX - previous.clientX;
+            const dy = event.clientY - previous.clientY;
+            this.pointers.set(event.pointerId, event);
+            if (this.pointers.size === 2) {
+                const other = [...this.pointers.values()].find(point => point !== event);
+                const distance = point => Math.hypot(point.clientX - other.clientX, point.clientY - other.clientY);
+                if (distance(previous) > 1) this.setZoom(this.zoom * distance(event) / distance(previous));
+                return;
+            }
+            // Native pan-y owns vertical touch drags; mouse and pen can also tilt.
+            if (event.pointerType === "touch" && Math.abs(dy) > Math.abs(dx)) return;
+            this.rotation.y += dx * .009;
+            if (event.pointerType !== "touch") this.rotation.x = Math.max(-.72, Math.min(.45, this.rotation.x + dy * .006));
             this.applyRotation();
         });
-        ["pointerup", "pointercancel"].forEach((eventName) => this.viewport.addEventListener(eventName, () => {
-            this.drag = null;
+        ["pointerup", "pointercancel", "lostpointercapture"].forEach((eventName) => this.viewport.addEventListener(eventName, (event) => {
+            if (!this.pointers.delete(event.pointerId) || this.pointers.size) return;
             this.renderer?.domElement.classList.remove("is-dragging");
             if (this.autoRotate) this.requestDraw();
         }));
@@ -152,7 +164,7 @@ export class OrganizationModelRenderer {
 
     setZoom(value) {
         this.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value));
-        if (this.camera) this.camera.zoom = this.zoom;
+        if (this.camera) this.camera.zoom = this.zoom * Math.min(1, this.camera.aspect / FIT_ASPECT);
         this.camera?.updateProjectionMatrix();
         this.requestDraw();
     }
@@ -179,8 +191,7 @@ export class OrganizationModelRenderer {
         const height = Math.max(1, this.viewport.clientHeight);
         this.renderer.setSize(width, height, false);
         this.camera.aspect = width / height;
-        this.camera.updateProjectionMatrix();
-        this.requestDraw();
+        this.setZoom(this.zoom);
     }
 
     clearModel() {
@@ -205,7 +216,7 @@ export class OrganizationModelRenderer {
             button.setAttribute("aria-pressed", String(index === this.activeRole));
             button.setAttribute("aria-controls", this.caption.id);
         });
-        const text = this.activeRole === null ? caption : `${roles[this.activeRole]}: ${description[this.activeRole]}`;
+        const text = this.activeRole === null ? caption : description[this.activeRole];
         this.caption.textContent = this.isFallback ? `${text} · ${fallbackCaption}` : text;
         this.nodeMeshes.forEach((mesh) => setMaterialState(mesh, this.activeRole));
         this.requestDraw();
@@ -270,7 +281,7 @@ export class OrganizationModelRenderer {
         this.raf = requestAnimationFrame(() => {
             this.raf = 0;
             if (!this.visible) return;
-            if (this.autoRotate && !this.drag) {
+            if (this.autoRotate && !this.pointers.size) {
                 this.rotation.y += .0035;
                 this.applyRotation();
             }
@@ -281,7 +292,7 @@ export class OrganizationModelRenderer {
     stopDrawing() {
         cancelAnimationFrame(this.raf);
         this.raf = 0;
-        this.drag = null;
+        this.pointers.clear();
         this.renderer?.domElement.classList.remove("is-dragging");
     }
 

@@ -98,6 +98,79 @@ async function checkRoles(page) {
     assert.equal(await caption.textContent(), original);
 }
 
+// Sample the composited image: a WebGL drawing buffer can be cleared after paint.
+async function modelPixels(page) {
+    const png = await page.locator(".model-canvas").screenshot();
+    return page.evaluate(async data => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${data}`;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(image, 0, 0);
+        const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
+        let colored = 0, clipped = 0;
+        for (let i = 0; i < pixels.length; i += 4) {
+            if (Math.abs(pixels[i] - pixels[i + 2]) < 65) continue;
+            colored++;
+            const x = (i / 4) % image.width, y = Math.floor(i / 4 / image.width);
+            if (!x || !y || x === image.width - 1 || y === image.height - 1) clipped++;
+        }
+        return { colored, clipped };
+    }, png.toString("base64"));
+}
+
+async function checkMobile() {
+    const page = await openBridge({ viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true });
+    await page.selectOption("#scenario-preset-select", "unbundled");
+    await page.tap('[data-model-view="adjacent"]');
+    assert.equal(await page.textContent("#bridge-adjacent"), forms.professional.name);
+    await page.tap("#bridge-reset");
+    const canvas = page.locator(".model-canvas");
+    await canvas.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    const box = await canvas.boundingBox();
+    const tools = await page.locator("#model-tools").boundingBox();
+    assert.ok(tools.y >= box.y + box.height || tools.y + tools.height <= box.y, "Tools cover the model");
+    assert.ok(await page.locator("#model-tools button").evaluateAll(items => items.every(b => b.offsetWidth >= 44 && b.offsetHeight >= 44)));
+    const original = await modelPixels(page);
+    assert.ok(original.colored > 1000 && !original.clipped);
+    const client = await page.context().newCDPSession(page);
+    const touch = (type, ...points) => client.send("Input.dispatchTouchEvent", {
+        type, touchPoints: points.map(([x,y], id) => ({id, x: box.x + box.width / 2 + x, y: box.y + box.height / 2 + y}))
+    });
+    const scroll = await page.evaluate(() => scrollY);
+    await touch("touchStart", [-50, 0]);
+    await touch("touchMove", [0, 0]);
+    await touch("touchMove", [50, 0]);
+    await touch("touchEnd");
+    assert.notEqual((await modelPixels(page)).colored, original.colored, "Horizontal drag did not rotate");
+    await page.tap("#model-reset");
+    await touch("touchStart", [-50, 0], [50, 0]);
+    await touch("touchMove", [-60, 0], [60, 0]);
+    await touch("touchMove", [-70, 0], [70, 0]);
+    await touch("touchEnd");
+    assert.ok((await modelPixels(page)).colored > original.colored * 1.25, "Pinch did not zoom");
+    assert.equal(await page.evaluate(() => scrollY), scroll);
+    await page.tap("#model-reset");
+    await touch("touchStart", [0, 60]);
+    for (const y of [40, 20, 0, -20, -40]) await touch("touchMove", [0, y]);
+    await touch("touchEnd");
+    await page.waitForFunction(y => scrollY > y + 20, scroll);
+    assert.deepEqual(await modelPixels(page), original, "Vertical scroll changed the model");
+    await page.setViewportSize({ width: 320, height: 800 });
+    for (const preset of ["multi_sided", "unbundled", "open", "free"]) {
+        await page.selectOption("#scenario-preset-select", preset);
+        for (const view of ["primary", "adjacent"]) {
+            await page.tap(`[data-model-view="${view}"]`);
+            const pixels = await modelPixels(page);
+            assert.ok(pixels.colored > 500 && !pixels.clipped, `320px model missing or clipped: ${preset}/${view}`);
+        }
+    }
+    await page.close();
+}
+
 async function checkDrawing(page) {
     const frames = () => page.evaluate(() => window.framesDrawn);
     const expectStill = async () => {
@@ -158,6 +231,9 @@ async function checkFallback(mode) {
 
 try {
     const desktop = await openBridge();
+    const initial = await modelPixels(desktop);
+    assert.ok(initial.colored > 1000 && !initial.clipped, "Desktop model missing or clipped");
+    await checkMobile();
     await checkScores(desktop);
     await checkRoles(desktop);
     await checkDrawing(desktop);

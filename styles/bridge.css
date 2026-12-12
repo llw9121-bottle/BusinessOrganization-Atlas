@@ -135,7 +135,7 @@
     width: 100%;
     height: 330px;
     cursor: grab;
-    touch-action: none;
+    touch-action: pan-y;
 }
 #bridge-diagram .model-canvas.is-dragging { cursor: grabbing; }
 #bridge-diagram.is-fallback { padding: var(--space-3); }
@@ -172,6 +172,7 @@
     border-top: 0;
 }
 #model-roles button {
+    overflow-wrap: anywhere;
     min-width: 0;
     min-height: 44px;
     padding: .5rem .65rem;
@@ -256,10 +257,19 @@
     .scenario-stage { border: 0; border-top: 1px solid var(--line); }
     .model-window, #bridge-diagram { min-height: 260px; }
     #bridge-diagram .model-canvas { height: 260px; }
-    #model-tools { top: .5rem; right: .5rem; }
-    #model-tools button { width: 30px; height: 30px; }
-    .scenario-views button { padding: .5rem; font-size: .875rem; }
+    .scenario-views button { overflow-wrap: anywhere; padding: .5rem; font-size: .875rem; }
     #scenario-comparison .scenario-pair { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 680px), (pointer: coarse) {
+    #model-tools {
+        position: static;
+        justify-content: space-evenly;
+        padding: 0;
+        border: 0;
+        border-top: 1px solid var(--line);
+    }
+    #model-tools button { width: 44px; height: 44px; }
+    #model-tools img { width: 20px; height: 20px; }
 }
 .bridge-link-list {
 margin-top: 0.55rem;

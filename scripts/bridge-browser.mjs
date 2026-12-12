@@ -64,17 +64,30 @@ async function checkScores(page) {
     await page.click("#bridge-clear");
     await page.click("#bridge-reset");
     assert.equal(await page.inputValue("#scenario-preset-select"), "multi_sided");
+    for (const [group, choice] of Object.entries({ customer: "mass", value: "price_reliability", economics: "transaction", boundary: "owned" })) {
+        await page.selectOption(`[data-bridge-group="${group}"]`, choice);
+    }
+    assert.equal(await page.textContent("#bridge-primary"), forms.programmed.name);
+    assert.equal(await page.textContent("#bridge-adjacent"), forms.personal.name);
+    await page.click('[data-model-view="adjacent"]');
+    assert.equal(await page.locator("[data-role-index]").first().textContent(), "Chief");
+    const personal = await modelPixels(page);
+    assert.ok(personal.colored > 1000 && !personal.clipped, "Personal model missing or clipped");
+    await page.click("#bridge-reset");
 }
 
 async function checkRoles(page) {
     const role = page.locator('[data-role-index="0"]');
     const caption = page.locator("#bridge-diagram-reading");
     const original = await caption.textContent();
+    const fullModel = await modelPixels(page);
     await role.press("Enter");
     assert.equal(await role.getAttribute("aria-pressed"), "true");
+    assert.ok((await modelPixels(page)).colored < fullModel.colored, "Inactive roles were not dimmed");
     assert.ok((await caption.textContent()).includes(organizationModels.programmed.descriptions[0]));
     await role.press("Space");
     assert.equal(await caption.textContent(), original);
+    assert.deepEqual(await modelPixels(page), fullModel);
     await page.click('[data-model-view="adjacent"]');
     await role.press("Enter");
     for (const locale of ["zh", "ja", "ko", "es", "fr", "en"]) {
@@ -239,7 +252,7 @@ try {
     await checkDrawing(desktop);
     for (const mode of ["forced", "unsupported", "loss", "missing"]) await checkFallback(mode);
     assert.deepEqual(errors, []);
-    console.log("Bridge browser checks passed.");
+    console.log(`Bridge browser checks passed (${browser.version()}): desktop, touch, scores, roles, drawing and four fallback paths.`);
 } finally {
     await browser.close();
 }

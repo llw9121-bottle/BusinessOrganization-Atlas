@@ -10,7 +10,7 @@
 
 - **无需账号、无后端、无统计。** 所有计算都在浏览器本地完成。
 - **六种语言。** 英文、简体中文、日语、韩语、西班牙语和法语可即时切换。
-- **无需构建、无第三方依赖。** 只有原生 HTML、CSS 和 ES Modules。
+- **无需构建。** 使用原生 HTML、CSS 和 ES Modules，本地提供 [Three.js](assets/vendor/three/LICENSE) 和 [Lucide 图标](assets/vendor/lucide/LICENSE)，无需外部 CDN。
 
 [产品优化计划](ROADMAP.md) · 查询版本路线、任务优先级与验收标准。
 
@@ -79,6 +79,7 @@ js/
 scripts/
   serve.mjs                 零依赖本地静态服务器
   audit.mjs                 结构、安全、可访问性与数据审计
+  bridge-browser.mjs        Bridge 桌面、移动触控与降级回归
 ```
 
 ## 架构说明
@@ -138,6 +139,21 @@ npm run audit
   画布模块与设计中心。
 - 主文本配色在三种背景上都满足 WCAG AA 对比度（4.5:1）。
 - 六种语言的 README 均存在。
+- 六种组织模型的坐标、尺寸、连线索引、连通性、角色映射与六语言文案完整。
+
+### Bridge 浏览器回归
+
+仅浏览器回归需要 Playwright 和支持 WebGL 2 的本地 Chrome 或 Edge。启动 `npm start` 后，在另一个终端运行：
+
+```bash
+# 若环境尚未提供 Playwright，仅为本地测试安装
+npm install --no-save --package-lock=false playwright
+npm run test:bridge
+```
+
+默认连接 `127.0.0.1:8765`，使用 Chrome。端口变更时两个终端都要设置相同的 `PORT`。使用 Edge 时，在测试终端设置 `BROWSER_CHANNEL=msedge`（PowerShell：`$env:BROWSER_CHANNEL='msedge'`）。
+
+回归覆盖五个预设、四项自定义选择、主备切换、保存对比与撤销、六语言、键盘、按需绘制，以及 320/390px 移动模拟和 1440px 桌面画面。测试还会模拟模块加载失败、WebGL 不可用、上下文丢失和强制降级。手工检查 SVG 时打开 `/?fallback=1#bridge`。触控模拟不能代替真机验收。
 
 ## 安全与隐私
 

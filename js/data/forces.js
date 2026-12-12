@@ -2,6 +2,7 @@ export const forces = {
   consolidation: {
     name: "Consolidation",
     form: "personal",
+    preset: "founding",
     anchor: "Efficiency",
     description: "The drive to pull many efforts into one coherent direction, often through a central chief.",
     containment: "Give the chief a clear resource constraint. Efficiency disciplines personal power without silencing it."
@@ -9,6 +10,7 @@ export const forces = {
   efficiency: {
     name: "Efficiency",
     form: "programmed",
+    preset: "scaling",
     anchor: "Collaboration",
     description: "The drive to get more output from fewer resources by making work repeatable and predictable.",
     containment: "Protect small pockets of open collaboration so the machine can adapt without losing its operational discipline."
@@ -16,6 +18,7 @@ export const forces = {
   proficiency: {
     name: "Proficiency",
     form: "professional",
+    preset: "expertise",
     anchor: "Collaboration",
     description: "The drive to protect expert skill, quality, and judgment in the hands of trained professionals.",
     containment: "Create cross-category teams so expert autonomy stays connected to the whole organization and the needs between categories."
@@ -23,6 +26,7 @@ export const forces = {
   collaboration: {
     name: "Collaboration",
     form: "project",
+    preset: "innovation",
     anchor: "Efficiency",
     description: "The drive to coordinate experts through mutual adjustment in order to create something novel.",
     containment: "Set a real resource envelope and clear project boundaries so collaborative exploration remains viable over time."
@@ -30,6 +34,7 @@ export const forces = {
   separation: {
     name: "Separation",
     form: "divisional",
+    preset: "diversify",
     anchor: "Collaboration",
     description: "The drive to give units autonomy while holding them to distinct results and performance targets.",
     containment: "Build lateral links and shared experiments across divisions so output controls do not turn every unit into a separate machine."
@@ -37,6 +42,7 @@ export const forces = {
   culture: {
     name: "Culture",
     form: "community",
+    preset: "mission",
     anchor: "Collaboration",
     description: "The drive to bind people through common norms, identity, and a compelling mission.",
     containment: "Use cross-boundary collaboration to keep the culture open to outside experience, dissent, and adaptation."
@@ -44,6 +50,7 @@ export const forces = {
   conflict: {
     name: "Conflict",
     form: "political",
+    preset: "conflict",
     anchor: "Culture",
     description: "The drive to contest power, priorities, and direction when legitimate systems no longer settle differences.",
     containment: "Let culture contain destructive conflict, then rebuild a legitimate coordinating mechanism. An arena is a temporary stop, not a durable home."

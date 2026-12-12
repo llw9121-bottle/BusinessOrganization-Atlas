@@ -345,7 +345,10 @@ for (const [formKey, form] of Object.entries(forms)) {
 }
 
 const forceKeys = Object.keys(forces);
+assert.deepEqual(Object.values(forces).map(force => force.form).sort(), Object.keys(forms).sort());
 for (const [forceKey, force] of Object.entries(forces)) {
+    const profile = presets[force.preset];
+    assert.ok(forceKeys.every(key => key === forceKey || profile[key] < profile[forceKey]), `Wrong profile for ${force.form}`);
     assert.ok(force.form in forms, `Force ${forceKey} references a missing form.`);
 }
 for (const [presetKey, preset] of Object.entries(presets)) {

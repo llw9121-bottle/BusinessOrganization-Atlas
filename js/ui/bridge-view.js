@@ -1,4 +1,7 @@
 import { forms } from "../data/forms.js";
+import { forces } from "../data/forces.js";
+import { loadPreset } from "./lab-view.js";
+import { openChapter } from "./navigation.js";
 import { formLearning } from "../data/learning.js";
 import { modelProfiles } from "../data/model-profiles.js";
 import { bridgeGroups, bridgePresets, bridgeTensionRules, bridgeTrials } from "../data/bridge.js";
@@ -454,6 +457,11 @@ export function initBridgeView() {
     });
     document.getElementById("bridge-open-form").addEventListener("click", () => {
         document.dispatchEvent(new CustomEvent("atlas:inspect-form", { detail: currentResult[modelView] }));
+    });
+    document.getElementById('bridge-open-forces').addEventListener('click', () => {
+        const key = Object.keys(forces).find(key => forces[key].form === currentResult[modelView]);
+        loadPreset(forces[key].preset);
+        openChapter('forces', document.getElementById(`force-${key}`));
     });
     document.querySelectorAll("[data-model-view]").forEach((button) => {
         button.addEventListener("click", () => {

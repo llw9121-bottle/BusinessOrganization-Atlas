@@ -1,4 +1,5 @@
 import { forms } from "../data/forms.js";
+import { forces } from "../data/forces.js";
 import { formLearning } from "../data/learning.js";
 import { applyStaticTranslations, t } from "../i18n/i18n.js";
 import { structureSvg } from "../core/html.js";
@@ -39,12 +40,7 @@ export function initAtlasView() {
     document.querySelectorAll(".force-chip").forEach((button) => {
         button.addEventListener("click", () => {
             const forceKey = button.dataset.force;
-            loadPreset(forceKey === "consolidation" ? "founding" :
-                forceKey === "efficiency" ? "scaling" :
-                    forceKey === "proficiency" ? "expertise" :
-                        forceKey === "collaboration" ? "innovation" :
-                            forceKey === "separation" ? "diversify" :
-                                forceKey === "culture" ? "mission" : "conflict");
+            loadPreset(forces[forceKey].preset);
             showView("forces");
         });
     });

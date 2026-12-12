@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { bridgePresets, bridgeGroups } from '../js/data/bridge.js';
 import { canvasBlocks } from '../js/data/canvas-blocks.js';
+import { presets } from '../js/data/forces.js';
+import { forms } from '../js/data/forms.js';
 import { setLanguageCode, t } from '../js/i18n/i18n.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -53,7 +55,39 @@ async function checkCanvas() {
     await page.close();
 }
 
+async function checkForces() {
+    const page = await open('bridge');
+    const values = () => page.locator('[data-force-slider]').evaluateAll(sliders =>
+        Object.fromEntries(sliders.map(item => [item.dataset.forceSlider, Number(item.value)])));
+    for (const [key, side, profile] of [
+        ['multi_sided', 'primary', 'scaling'], ['multi_sided', 'adjacent', 'diversify'],
+        ['unbundled', 'adjacent', 'expertise'], ['open', 'primary', 'innovation'],
+        ['open', 'adjacent', 'mission'], [null, 'adjacent', 'founding']
+    ]) {
+        if (key) await page.click(`[data-bridge-preset="${key}"]`);
+        else {
+            for (const [group, option] of Object.entries({customer: 'mass', value: 'price_reliability', economics: 'transaction', boundary: 'owned'})) {
+                await page.selectOption(`[data-bridge-group="${group}"]`, option);
+            }
+        }
+        await page.click(`[data-model-view="${side}"]`);
+        await page.click('#bridge-open-forces');
+        assert.equal(await page.textContent('#lab-title'), forms[key ? bridgePresets[key][side] : 'personal'].name);
+        assert.deepEqual(await values(), presets[profile]);
+        await page.press('#force-conflict', 'End');
+        assert.equal(await page.textContent('#lab-title'), forms.political.name);
+        assert.equal(await page.locator('[data-preset][aria-pressed="true"]').count(), 0);
+        await page.click('#tab-bridge');
+        assert.equal(await page.getAttribute(`[data-model-view="${side}"]`, 'aria-pressed'), 'true');
+        await page.click('#tab-forces');
+        assert.equal((await values()).conflict, 100);
+        await page.click('#tab-bridge');
+    }
+    await page.close();
+}
+
 try {
+    await checkForces();
     await checkCanvas();
     assert.deepEqual(errors, []);
     console.log(`Chapter checks passed (${browser.version()}).`);

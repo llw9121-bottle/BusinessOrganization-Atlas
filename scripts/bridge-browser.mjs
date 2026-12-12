@@ -10,7 +10,7 @@ const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 
 const errors = [];
 
 async function openBridge(options = {}, mode = "normal") {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, ...options });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, reducedMotion: 'reduce', ...options });
     page.setDefaultTimeout(6000);
     page.on("pageerror", error => errors.push(error.message));
     if (mode === "missing") await page.route("**/three.module.min.js", route => route.abort());
@@ -221,6 +221,36 @@ async function checkMobile() {
     await page.close();
 }
 
+async function checkEvolution() {
+    const page = await openBridge({ reducedMotion: 'no-preference' });
+    const diagram = page.locator('#bridge-diagram');
+    const idle = () => page.waitForFunction(() => !document.querySelector('#bridge-diagram').hasAttribute('aria-busy'));
+    const before = await modelPixels(page);
+    const frames = await page.evaluate(() => window.framesDrawn);
+    await page.click('[data-bridge-preset="unbundled"]');
+    await page.click('[data-model-view="adjacent"]');
+    assert.equal(await diagram.getAttribute('aria-busy'), 'true');
+    await idle();
+    assert.ok(await page.evaluate(n => window.framesDrawn > n + 3, frames));
+    assert.equal(await page.locator('#model-unit option').count(), 11);
+    const smaller = await modelPixels(page);
+    assert.notDeepEqual(smaller, before);
+    await page.evaluate(() => {
+        for (const preset of ['open', 'free', 'unbundled', 'multi_sided']) {
+            document.querySelector(`[data-bridge-preset="${preset}"]`).click();
+        }
+    });
+    await idle();
+    assert.deepEqual(await modelPixels(page), before, 'Last choice did not settle to the original model');
+    assert.equal(await page.locator('#model-unit option').count(), 14);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.click('[data-bridge-preset="unbundled"]');
+    await page.click('[data-model-view="adjacent"]');
+    assert.equal(await diagram.getAttribute('aria-busy'), null);
+    assert.deepEqual(await modelPixels(page), smaller);
+    await page.close();
+}
+
 async function checkDrawing(page) {
     const frames = () => page.evaluate(() => window.framesDrawn);
     const expectStill = async () => {
@@ -285,6 +315,7 @@ async function checkFallback(mode) {
 }
 
 try {
+    await checkEvolution();
     const desktop = await openBridge();
     const initial = await modelPixels(desktop);
     assert.ok(initial.colored > 1000 && !initial.clipped, "Desktop model missing or clipped");

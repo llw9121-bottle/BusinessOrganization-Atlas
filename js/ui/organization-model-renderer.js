@@ -7,6 +7,7 @@ const GRID_COLOR = "#dbe0e6";
 const MIN_ZOOM = 0.72;
 const MAX_ZOOM = 1.75;
 const FIT_ASPECT = 11 / 8;
+const MORPH_MS = 750;
 
 function cssColor(name, fallback) {
     if (typeof document === "undefined") return fallback;
@@ -28,6 +29,8 @@ export class OrganizationModelRenderer {
         this.renderer = null;
         this.modelGroup = null;
         this.nodeMeshes = [];
+        this.links = new Map();
+        this.motion = matchMedia('(prefers-reduced-motion: reduce)');
         this.modelKey = null;
         this.activeRole = null;
         this.zoom = 1;
@@ -112,7 +115,8 @@ export class OrganizationModelRenderer {
             x: 2 * (event.clientX - rect.left) / rect.width - 1,
             y: 1 - 2 * (event.clientY - rect.top) / rect.height
         }, this.camera);
-        return this.ray.intersectObjects(this.nodeMeshes, false)[0]?.object.userData.index ?? null;
+        const current = this.nodeMeshes.slice(0, organizationModels[this.modelKey].positions.length);
+        return this.ray.intersectObjects(current, false)[0]?.object.userData.index ?? null;
     }
 
     select(index) {
@@ -237,17 +241,10 @@ export class OrganizationModelRenderer {
         this.setZoom(this.zoom);
     }
 
-    clearModel() {
-        if (!this.modelGroup) return;
-        while (this.modelGroup.children.length) {
-            const child = this.modelGroup.children.pop();
-            child.traverse((object) => {
-                object.geometry?.dispose();
-                if (Array.isArray(object.material)) object.material.forEach((material) => material.dispose());
-                else object.material?.dispose();
-            });
-        }
-        this.nodeMeshes = [];
+    release(object) {
+        this.modelGroup.remove(object);
+        object.geometry.dispose();
+        object.material.dispose();
     }
 
     unitName(i) {
@@ -341,8 +338,8 @@ export class OrganizationModelRenderer {
         const THREE = this.three;
         const model = organizationModels[modelKey];
         this.viewport.classList.remove("is-fallback");
-        this.clearModel();
         this.resetView();
+        const animate = this.nodeMeshes.length && this.visible && !this.motion.matches;
         const material = color => new THREE.MeshStandardMaterial({
             color,
             roughness: .58,
@@ -351,16 +348,11 @@ export class OrganizationModelRenderer {
             emissive: color,
             emissiveIntensity: .22
         });
-        const edgeMaterial = new THREE.LineBasicMaterial({ color: EDGE_COLOR, transparent: true, opacity: .76 });
-        model.edges.forEach(([fromIndex, toIndex]) => {
-            const points = [model.positions[fromIndex], model.positions[toIndex]].map(([x, y, z]) => new THREE.Vector3(x, y, z));
-            const geometry = new THREE.BufferGeometry().setFromPoints(points);
-            this.modelGroup.add(new THREE.Line(geometry, edgeMaterial));
-        });
         model.positions.forEach(([x, y, z], index) => {
+            if (this.nodeMeshes[index]) return;
             const role = unitRole(index);
-            const [width, height, depth] = model.sizes[role];
-            const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), material(ROLE_COLORS[role]));
+            const mesh = new THREE.Mesh(new THREE.BoxGeometry(), material(ROLE_COLORS[role]));
+            mesh.scale.setScalar(0);
             mesh.position.set(x, y, z);
             mesh.renderOrder = 1;
             mesh.userData.role = role;
@@ -368,8 +360,58 @@ export class OrganizationModelRenderer {
             this.nodeMeshes.push(mesh);
             this.modelGroup.add(mesh);
         });
-        this.applyRotation();
+        // Snapshot live transforms, including units still leaving an interrupted transition.
+        const units = this.nodeMeshes.map((mesh, i) => ({
+            position: mesh.position.clone(), scale: mesh.scale.clone(),
+            target: model.positions[i] ? new THREE.Vector3(...model.positions[i]) : mesh.position.clone(),
+            size: model.positions[i] ? new THREE.Vector3(...model.sizes[unitRole(i)]) : new THREE.Vector3()
+        }));
+        for (const link of this.links.values()) {
+            link.from = link.weight;
+            link.to = 0;
+        }
+        for (const [a,b] of model.edges) {
+            const id = `${Math.min(a,b)}:${Math.max(a,b)}`;
+            if (!this.links.has(id)) {
+                const geometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+                const line = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: EDGE_COLOR, transparent: true }));
+                line.frustumCulled = false;
+                this.links.set(id, { line, a, b, from: 0, weight: 0 });
+                this.modelGroup.add(line);
+            }
+            this.links.get(id).to = 1;
+        }
+        this.morph = { units, start: performance.now() };
+        if (animate) this.viewport.setAttribute('aria-busy', 'true');
+        else this.advance(1);
         this.updateRole();
+    }
+
+    advance(progress) {
+        const t = progress * progress * (3 - 2 * progress);
+        this.morph.units.forEach(({ position, scale, target, size }, i) => {
+            const mesh = this.nodeMeshes[i];
+            mesh.position.lerpVectors(position, target, t);
+            mesh.scale.lerpVectors(scale, size, t);
+        });
+        for (const [id, link] of this.links) {
+            if (progress === 1 && !link.to) {
+                this.release(link.line);
+                this.links.delete(id);
+                continue;
+            }
+            const points = link.line.geometry.attributes.position;
+            this.nodeMeshes[link.a].position.toArray(points.array, 0);
+            this.nodeMeshes[link.b].position.toArray(points.array, 3);
+            points.needsUpdate = true;
+            link.weight = link.from + (link.to - link.from) * t;
+            link.line.material.opacity = .76 * link.weight;
+        }
+        if (progress < 1) return this.requestDraw();
+        const count = organizationModels[this.modelKey].positions.length;
+        for (const mesh of this.nodeMeshes.splice(count)) this.release(mesh);
+        this.morph = null;
+        this.viewport.removeAttribute('aria-busy');
     }
 
     requestDraw() {
@@ -377,6 +419,10 @@ export class OrganizationModelRenderer {
         this.raf = requestAnimationFrame(() => {
             this.raf = 0;
             if (!this.visible) return;
+            if (this.morph) {
+                const progress = (performance.now() - this.morph.start) / MORPH_MS;
+                this.advance(this.motion.matches ? 1 : Math.min(1, progress));
+            }
             if (this.autoRotate && !this.pointers.size) {
                 this.rotation.y += .0035;
                 this.applyRotation();
@@ -398,7 +444,11 @@ export class OrganizationModelRenderer {
         document.removeEventListener("visibilitychange", this.onVisibility);
         document.removeEventListener("atlas:view-change", this.onVisibility);
         this.resizeObserver?.disconnect();
-        this.clearModel();
+        this.morph = null;
+        this.viewport.removeAttribute('aria-busy');
+        for (const mesh of this.nodeMeshes.splice(0)) this.release(mesh);
+        for (const { line } of this.links.values()) this.release(line);
+        this.links.clear();
         this.renderer?.dispose();
         this.renderer = null;
         this.scene = null;

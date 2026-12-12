@@ -1,5 +1,20 @@
 // Shared indices preserve unit identity during a change of coordination model.
 const branches = [-1, 0, 1];
+// Lay out the default elevation first; retain real height for side views.
+function at(x, elevation, height = .65) {
+    return [x, height, (.8 * (height - 1.5) - elevation) / .6];
+}
+
+export function projectUnit([x, y, z]) {
+    return [x, .8 * (y - 1.5) - .6 * z];
+}
+
+function ring(order, radius) {
+    return order.map(i => {
+        const angle = Math.PI * 2 * i / order.length;
+        return at(radius * Math.sin(angle), 2.85 * Math.cos(angle), 1);
+    });
+}
 const hierarchy = [0, 1, 2].flatMap((i) => [
     [0, i + 1], ...[0, 1, 2].map((j) => [i + 1, 4 + i * 3 + j])
 ]);
@@ -12,13 +27,8 @@ export const organizationModels = {
             "Coordinators arrange daily work and refer major changes to the chief.",
             "Operating teams choose how to carry out the chief’s priorities."
         ],
-        positions: [
-            [0, 3.55, 0],
-            [-3.55, 1.7, 0], [0, 1.7, 0], [3.55, 1.7, 0],
-            [-4.6, .48, 1.25], [-1.55, .48, 1.25], [1.55, .48, 1.25], [4.6, .48, 1.25],
-            [-2.35, .48, -1.55], [2.35, .48, -1.55]
-        ],
-        edges: [[0, 1], [0, 2], [0, 3], [1, 4], [1, 5], [2, 6], [2, 8], [3, 7], [3, 9]],
+        positions: [at(0, 0, 2.4), ...ring([0,3,6,1,2,4,5,7,8], 4.2)],
+        edges: Array.from({length: 9}, (_, i) => [0, i + 1]),
         sizes: [[2.15, .82, 1.6], [1.5, .64, 1.18], [.92, .55, .8]]
     },
     programmed: {
@@ -29,9 +39,9 @@ export const organizationModels = {
             "Operating teams follow the process and refer exceptions to managers."
         ],
         positions: [
-            [0, 3.8, -1.3],
-            ...branches.map((i) => [i * 3.1, 2.1, 0]),
-            ...branches.flatMap((i) => branches.map((j) => [i * 3.1 + j * .96, .42, 1.45]))
+            at(0, 2.35, 4),
+            ...branches.map(i => at(i * 3.36, 0, 2.2)),
+            ...branches.flatMap(i => branches.map(j => at(i * 3.36 + j * 1.12, -2.35)))
         ],
         edges: hierarchy,
         sizes: [[1.95, .84, 1.42], [1.65, .68, 1.24], [.8, .62, .86]]
@@ -44,14 +54,13 @@ export const organizationModels = {
             "Specialists work across teams and decide how to solve new problems."
         ],
         positions: [
-            [0, 1.25, 0], [-2.4, .8, -.35], [1.2, 1, -1.65], [1.75, .7, 1.45],
-            [-4.35, .45, .35], [-3.5, .65, -2.2], [-1.6, .5, 1.7],
-            [-1.25, .55, -3], [1.65, .5, -3.7], [3.9, .55, -1.85],
-            [.1, .45, 3.6], [3.45, .5, 3], [4.4, .55, .35]
+            at(0, 0, 1.35), at(-2.35, .35, 1), at(.65, 1.75, 1), at(2, -1, 1),
+            at(-4.6, -.3), at(-3.5, 2.2), at(-2.25, -2.15), at(-1.15, 3), at(2.15, 2.85),
+            at(4.2, 1.6), at(.15, -2.95), at(3.45, -2.6), at(4.65, -.65)
         ],
         edges: [...hierarchy, [1, 7], [2, 5], [2, 12], [3, 6], [4, 5], [4, 6],
             [5, 7], [7, 8], [8, 9], [9, 12], [12, 11], [11, 10], [10, 6], [0, 6], [0, 12]],
-        sizes: [[1.45, .56, 1.45], [1.32, .58, 1.32], [1, .46, 1]]
+        sizes: [[1.15, .54, 1], [1.1, .56, .95], [.84, .46, .8]]
     },
     professional: {
         roles: ["Practice lead", "Peers", "Specialists"],
@@ -61,13 +70,11 @@ export const organizationModels = {
             "Specialists own the judgment needed in each client situation."
         ],
         positions: [
-            [0, 2.1, 0],
-            [-2.85, 1.15, -.55], [0, 1.15, -.55], [2.85, 1.15, -.55],
-            [-4.15, .48, 1.1], [-2.05, .52, 1.65], [0, .48, 1.1], [2.05, .52, 1.65], [4.15, .48, 1.1],
-            [-2.7, .5, -2], [0, .5, -2.35], [2.7, .5, -2]
+            at(0, 2.5, 1.6), ...branches.map(i => at(i * 3.6, .65, 1.25)),
+            ...branches.flatMap(i => [-.78, .78].map(j => at(i * 3.6 + j, -1.7, 1.2)))
         ],
-        edges: [[0, 1], [0, 2], [0, 3], [1, 4], [1, 5], [2, 6], [2, 7], [3, 8], [1, 9], [2, 10], [3, 11], [1, 2], [2, 3]],
-        sizes: [[1.7, .7, 1.35], [1.35, .62, 1.15], [.88, .52, .78]]
+        edges: [[0, 2], [1, 2], [2, 3], [1, 4], [1, 5], [2, 6], [2, 7], [3, 8], [3, 9]],
+        sizes: [[1.1, .46, .9], [1.35, .55, 1], [1.28, 1.35, 1.2]]
     },
     divisional: {
         roles: ["Headquarters", "Division heads", "Local teams"],
@@ -77,9 +84,8 @@ export const organizationModels = {
             "Local teams adapt day-to-day work to their division’s customers."
         ],
         positions: [
-            [0, 2.65, -2.5],
-            ...branches.map((i) => [i * 3.35, 1.28, i === 0 ? 1.65 : -.45]),
-            ...branches.flatMap((i) => branches.map((j) => [i * 3.35 + j * .88, .52, (i === 0 ? 1.65 : -.45) + (j === 0 ? 1.16 : .78)]))
+            at(0, 2.55, 3), ...branches.map(i => at(i * 3.85, i ? .8 : -1.1, 1.6)),
+            ...branches.flatMap(i => branches.map(j => at(i * 3.85 + j, (i ? -.55 : -2.45) - (j ? 0 : .55))))
         ],
         edges: hierarchy,
         sizes: [[2, .76, 1.54], [1.62, .68, 1.24], [.73, .55, .8]]
@@ -91,14 +97,9 @@ export const organizationModels = {
             "Circles agree on local rules and divide work among members.",
             "Contributors choose tasks and methods within the agreed rules."
         ],
-        positions: [
-            [0, 2.45, 0],
-            [-2.45, 1.1, 1.05], [0, 1.1, -1.45], [2.45, 1.1, 1.05],
-            [-4.05, .5, 0], [-2.05, .5, 2.6], [0, .5, 0], [2.05, .5, 2.6], [4.05, .5, 0],
-            [-2.05, .5, -2.8], [0, .5, -3.8], [2.05, .5, -2.8]
-        ],
-        edges: [[0, 1], [0, 2], [0, 3], [1, 4], [1, 5], [1, 6], [2, 6], [2, 9], [2, 10], [3, 6], [3, 7], [3, 8], [6, 7], [7, 11], [9, 10], [10, 11], [4, 5], [8, 7]],
-        sizes: [[1.75, .72, 1.38], [1.25, .6, 1.12], [.82, .5, .76]]
+        positions: ring([0,3,6,9,1,2,4,5,7,8,10,11], 4.35),
+        edges: [[0,4],[4,5],[5,1],[1,6],[6,7],[7,2],[2,8],[8,9],[9,3],[3,10],[10,11],[11,0]],
+        sizes: [[1.1, .6, 1], [1.1, .6, 1], [1.1, .6, 1]]
     }
 };
 

@@ -250,6 +250,27 @@ for (const [key, model] of Object.entries(organizationModels)) {
         assert.ok(point.length === 3 && point.every(Number.isFinite), `Invalid coordinates: ${key}`);
     }
     assert.ok(sizes.flat().every(value => value > 0), key);
+    // Orthographic default view: check projected box extents, not just centers.
+    const boxes = positions.map(([x, y, z], i) => {
+        const [w, h, d] = sizes[unitRole(i)];
+        return { x, y: .8 * (y - 1.5) - .6 * z, w: w / 2, h: .4 * h + .3 * d };
+    });
+    assert.equal(new Set(edges.map(([a,b]) => [Math.min(a,b), Math.max(a,b)].join())).size, edges.length, `Repeated link: ${key}`);
+    boxes.forEach((box, i) => {
+        assert.ok(Math.abs(box.x) + box.w < 5.5 && Math.abs(box.y) + box.h < 3.8, `Clipped: ${key}/${i}`);
+        for (const other of boxes.slice(0, i)) {
+            assert.ok(Math.abs(other.x - box.x) > other.w + box.w + .1 || Math.abs(other.y - box.y) > other.h + box.h + .1, `Overlap: ${key}/${i}`);
+        }
+        for (const [a,b] of edges) {
+            if (i === a || i === b) continue;
+            const start = boxes[a], end = boxes[b];
+            for (let step = 1; step < 100; step++) {
+                const x = start.x + (end.x - start.x) * step / 100;
+                const y = start.y + (end.y - start.y) * step / 100;
+                assert.ok(Math.abs(x - box.x) > box.w || Math.abs(y - box.y) > box.h, `Obstructed: ${key}/${a}-${b} by ${i}`);
+            }
+        }
+    });
     const connected = new Set([0]);
     for (const edge of edges) {
         assert.ok(edge.length === 2 && edge[0] !== edge[1] && edge.every(i => Number.isInteger(i) && positions[i]), `Invalid edge: ${key} ${edge}`);

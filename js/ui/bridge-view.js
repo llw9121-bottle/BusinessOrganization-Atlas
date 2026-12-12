@@ -168,7 +168,6 @@ function renderModel(formKey) {
     modelRenderer.render(formKey, {
         label: t(form.name),
         canvasLabel: `${t("Interactive organization model")}: ${t(form.name)}`,
-        diagramKey: form.diagram,
         roles: modelData.roles.map((role) => t(role)),
         description: modelData.descriptions.map((description) => t(description)),
         caption: t(formLearning[formKey].diagram),

@@ -1,12 +1,12 @@
-import { organizationModels, unitRole } from "../data/organization-models.js";
-import { structureSvg } from "../core/html.js";
+import { organizationModels, projectUnit, unitRole } from "../data/organization-models.js";
+import { escapeHtml } from "../core/html.js";
 
 const ROLE_COLORS = ["#b02a1e", "#1f5c8a", "#8a5a00"];
-const EDGE_COLOR = "#8d98a6";
+const EDGE_COLOR = "#535b65";
 const GRID_COLOR = "#dbe0e6";
 const MIN_ZOOM = 0.72;
 const MAX_ZOOM = 1.75;
-const FIT_ASPECT = 1.3;
+const FIT_ASPECT = 11 / 8;
 
 function cssColor(name, fallback) {
     if (typeof document === "undefined") return fallback;
@@ -35,7 +35,7 @@ export class OrganizationModelRenderer {
         this.modelKey = null;
         this.activeRole = null;
         this.zoom = 1;
-        this.rotation = { x: -.12, y: .5 };
+        this.rotation = { x: 0, y: 0 };
         this.autoRotate = false;
         this.pointers = new Map();
         this.raf = 0;
@@ -64,9 +64,9 @@ export class OrganizationModelRenderer {
             if (!context) return;
             this.three = THREE;
             this.scene = new THREE.Scene();
-            this.camera = new THREE.PerspectiveCamera(28, 1, .1, 100);
-            this.camera.position.set(10.8, 8.1, 13.6);
-            this.camera.lookAt(0, 1.35, 0);
+            this.camera = new THREE.OrthographicCamera(-4, 4, 4, -4, .1, 100);
+            this.camera.position.set(0, 13.5, 16);
+            this.camera.lookAt(0, 1.5, 0);
             this.renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
             canvas.addEventListener("webglcontextlost", () => this.useFallback(), { once: true });
             this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -164,13 +164,13 @@ export class OrganizationModelRenderer {
 
     setZoom(value) {
         this.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value));
-        if (this.camera) this.camera.zoom = this.zoom * Math.min(1, this.camera.aspect / FIT_ASPECT);
+        if (this.camera) this.camera.zoom = this.zoom * Math.min(1, this.camera.right / 4 / FIT_ASPECT);
         this.camera?.updateProjectionMatrix();
         this.requestDraw();
     }
 
     resetView() {
-        this.rotation = { x: -.12, y: .5 };
+        this.rotation = { x: 0, y: 0 };
         this.setZoom(1);
         this.autoRotate = false;
         const button = this.tools.querySelector("#model-rotate");
@@ -190,7 +190,8 @@ export class OrganizationModelRenderer {
         const width = Math.max(1, this.viewport.clientWidth);
         const height = Math.max(1, this.viewport.clientHeight);
         this.renderer.setSize(width, height, false);
-        this.camera.aspect = width / height;
+        this.camera.right = 4 * width / height;
+        this.camera.left = -this.camera.right;
         this.setZoom(this.zoom);
     }
 
@@ -223,10 +224,18 @@ export class OrganizationModelRenderer {
     }
 
     renderFallback() {
-        const { label, diagramKey } = this.content;
+        const { positions, edges, sizes } = organizationModels[this.modelKey];
+        const points = positions.map(projectUnit);
+        const links = edges.map(([a,b]) => `<line x1="${points[a][0]}" y1="${-points[a][1]}" x2="${points[b][0]}" y2="${-points[b][1]}"/>`);
+        const nodes = points.map(([x,y], i) => {
+            const role = unitRole(i);
+            const [w,h,d] = sizes[role];
+            const height = .8 * h + .6 * d;
+            return `<rect data-unit="${i}" x="${x-w/2}" y="${-y-height/2}" width="${w}" height="${height}" fill="${ROLE_COLORS[role]}"/>`;
+        });
         this.viewport.classList.add("is-fallback");
-        this.viewport.replaceChildren();
-        this.viewport.insertAdjacentHTML("afterbegin", structureSvg(diagramKey, label));
+        this.viewport.innerHTML = `<svg viewBox="-5.5 -4 11 8" role="img" aria-label="${escapeHtml(this.content.label)}" data-no-translate>
+            <g stroke="${EDGE_COLOR}" stroke-width=".055">${links.join("")}</g>${nodes.join("")}</svg>`;
         this.tools.hidden = true;
         this.updateRole();
     }
@@ -268,6 +277,7 @@ export class OrganizationModelRenderer {
             const [width, height, depth] = model.sizes[role];
             const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), nodeMaterials[role]);
             mesh.position.set(x, y, z);
+            mesh.renderOrder = 1;
             mesh.userData.role = role;
             this.nodeMeshes.push(mesh);
             this.modelGroup.add(mesh);

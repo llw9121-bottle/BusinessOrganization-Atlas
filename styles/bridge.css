@@ -141,15 +141,11 @@
 #bridge-diagram.is-fallback { padding: var(--space-3); }
 #bridge-diagram.is-fallback svg { max-width: 100%; }
 #model-tools {
-    position: absolute;
-    top: var(--space-3);
-    right: var(--space-3);
-    z-index: 2;
     display: flex;
+    justify-content: center;
     gap: 4px;
-    padding: 4px;
-    border: 1px solid var(--line-strong);
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    border-top: 1px solid var(--line);
+    background: var(--surface);
 }
 #model-tools button {
     display: grid;
@@ -188,12 +184,6 @@
 #model-roles button:hover, #model-roles button:focus-visible,
 #model-roles button[aria-pressed="true"] { color: var(--accent-deep); background: var(--accent-soft); }
 #bridge-diagram svg { width: 100%; height: 260px; }
-#bridge-diagram .guide, #bridge-diagram .guide-soft { stroke: var(--teal); stroke-width: 1.6; }
-#bridge-diagram .mark-soft { fill: var(--light); stroke: var(--teal); stroke-width: 1.8; }
-#bridge-diagram rect.mark-soft:first-of-type { fill: var(--teal); }
-#bridge-diagram .accent-line { stroke-width: 2.4; }
-#bridge-diagram .guide, #bridge-diagram .accent-line { animation: trace-link 380ms ease-out; }
-@keyframes trace-link { from { stroke-dasharray: 0 800; } to { stroke-dasharray: 800 800; } }
 .scenario-figure figcaption { padding: var(--space-3) 0; color: var(--ink-soft); font-size: .875rem; line-height: 1.55; }
 .scenario-forces { border-top: 1px solid var(--line-strong); padding-top: var(--space-3); color: var(--muted); gap: 1rem; }
 .scenario-forces strong { color: var(--teal); font-size: 1.0625rem; }

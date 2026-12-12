@@ -3,17 +3,19 @@ import { formLearning } from "../data/learning.js";
 import { modelProfiles } from "../data/model-profiles.js";
 import { bridgeGroups, bridgePresets, bridgeTensionRules } from "../data/bridge.js";
 import { applyStaticTranslations, t } from "../i18n/i18n.js";
-import { escapeHtml, structureSvg } from "../core/html.js";
+import { escapeHtml } from "../core/html.js";
 import { diagrams } from "../data/diagrams.js";
+import { organizationModels } from "../data/organization-models.js";
+import { OrganizationModelRenderer } from "./organization-model-renderer.js";
 
 const bridgeGroupOrder = ["customer", "value", "economics", "boundary"];
 const bridgeMatchForms = ["personal", "programmed", "professional", "project", "divisional", "community"];
 const groupLabels = { customer: "Who do you serve?", value: "What must you excel at?", economics: "How is the work funded?", boundary: "Where does the work happen?" };
 let currentResult = null;
 let savedScenario = null;
-let pendingChange = null;
-
-let activeBridgePreset = "multi_sided";
+let previousScenario = null;
+let modelView = "primary";
+let modelRenderer = null;
 const bridgeSelection = {
     customer: "multi_sided",
     value: "access_network",
@@ -132,70 +134,131 @@ function renderScenarioComparison() {
     const panel = document.getElementById("scenario-comparison");
     panel.hidden = !savedScenario;
     document.getElementById("bridge-clear").hidden = !savedScenario;
-    if (!savedScenario || !currentResult) return;
+    document.getElementById("bridge-compare").hidden = !savedScenario;
+    document.getElementById("bridge-save").hidden = Boolean(savedScenario);
+    if (!savedScenario) return;
+
     const changes = bridgeGroupOrder.filter((group) => savedScenario.selection[group] !== bridgeSelection[group]);
-    panel.innerHTML = `<h3>${escapeHtml(t("Your comparison"))}</h3><div class="scenario-pair">
-        <div><span class="studio-label">${escapeHtml(t("Saved scenario"))}</span><strong>${escapeHtml(t(forms[savedScenario.primary].name))}</strong><small>${escapeHtml(t(forms[savedScenario.adjacent].name))}</small></div>
-        <div><span class="studio-label">${escapeHtml(t("Current scenario"))}</span><strong>${escapeHtml(t(forms[currentResult.primary].name))}</strong><small>${escapeHtml(t(forms[currentResult.adjacent].name))}</small></div></div>
-        ${changes.length ? `<dl>${changes.map((group) => `<div><dt>${escapeHtml(t(groupLabels[group]))}</dt><dd><span>${escapeHtml(t(bridgeGroups[group].options[savedScenario.selection[group]].label))}</span> <span aria-hidden="true">→</span> <strong>${escapeHtml(t(selectedBridgeOption(group).label))}</strong><p>${escapeHtml(t(selectedBridgeOption(group).insight))}</p></dd></div>`).join("")}</dl><p>${escapeHtml(t(savedScenario.primary === currentResult.primary ? "The main form stays the same. The coordination needs and trade-offs can still change." : "The main form has changed. Compare the coordination needs before treating this as a structural recommendation."))}</p>` : `<p>${escapeHtml(t("Saved. Change one choice to see what follows."))}</p>`}`;
+    const describe = (scenario, title) => {
+        const form = forms[scenario.primary];
+        return `<div><span class="studio-label">${escapeHtml(t(title))}</span>
+            <strong>${escapeHtml(t(form.name))}</strong>
+            <small>${escapeHtml(t("Also consider"))}: ${escapeHtml(t(forms[scenario.adjacent].name))}</small>
+            <p>${escapeHtml(t(form.coordination))}</p><p>${escapeHtml(t(scenario.tension.response))}</p></div>`;
+    };
+    const differences = changes.map((group) => {
+        const before = bridgeGroups[group].options[savedScenario.selection[group]];
+        const after = selectedBridgeOption(group);
+        return `<div><dt>${escapeHtml(t(groupLabels[group]))}</dt>
+            <dd>${escapeHtml(t(before.label))} → <strong>${escapeHtml(t(after.label))}</strong>
+            <p>${escapeHtml(t(after.insight))}</p></dd></div>`;
+    }).join("");
+    panel.innerHTML = `<h3>${escapeHtml(t("Your comparison"))}</h3>` + (changes.length
+        ? `<div class="scenario-pair">${describe(savedScenario, "Saved scenario")}${describe(currentResult, "Current scenario")}</div><dl>${differences}</dl>`
+        : `<p>${escapeHtml(t("Saved. Change one choice to see what follows."))}</p>`);
+}
+
+// The model viewport is independent of the scoring and comparison state.
+function renderModel(formKey) {
+    const form = forms[formKey];
+    const viewport = document.getElementById("bridge-diagram");
+    if (!modelRenderer) {
+        modelRenderer = new OrganizationModelRenderer({
+            viewport,
+            tools: document.getElementById("model-tools"),
+            roles: document.getElementById("model-roles"),
+            caption: document.getElementById("bridge-diagram-reading")
+        });
+    }
+    const model = modelRenderer;
+    const modelData = organizationModels[formKey];
+    model.render(formKey, {
+        label: t(form.name),
+        diagramKey: form.diagram,
+        roles: modelData.roles.map((role) => t(role)),
+        description: modelData.descriptions.map((description) => t(description)),
+        caption: t(formLearning[formKey].diagram),
+        fallbackCaption: t("2D fallback view")
+    });
+    if (model.isFallback) {
+        document.getElementById("bridge-diagram-reading").textContent = `${t(formLearning[formKey].diagram)} ${t("2D fallback view")}`;
+    }
+}
+
+function renderInspection() {
+    const key = currentResult[modelView];
+    const form = forms[key];
+    const tension = modelView === "primary" ? currentResult.tension : modelProfiles[key];
+    document.querySelectorAll("[data-model-view]").forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.dataset.modelView === modelView));
+    });
+    renderModel(key);
+    document.getElementById("bridge-plain").textContent = t(formLearning[key].plain);
+    document.getElementById("bridge-dominant").textContent = t(form.dominant);
+    document.getElementById("bridge-anchor").textContent = t(form.anchor);
+    document.getElementById("bridge-power").textContent = t(form.power);
+    document.getElementById("bridge-experiment").textContent = t(tension.response);
+    document.getElementById("bridge-risk").textContent = t(tension.body ?? tension.tension);
+    document.getElementById("bridge-announcement").textContent = `${t(form.name)}. ${t(tension.response)}`;
+}
+
+function renderChange() {
+    const undo = document.getElementById("bridge-undo");
+    undo.hidden = !previousScenario;
+    undo.textContent = t("Undo change");
+    const changed = previousScenario && bridgeGroupOrder.filter((group) =>
+        previousScenario.selection[group] !== bridgeSelection[group]);
+    const label = document.getElementById("bridge-change");
+    const impact = document.getElementById("bridge-impact");
+    if (!changed?.length) {
+        label.textContent = t("Coordination needs");
+        impact.textContent = t(currentResult.summary);
+        return;
+    }
+    const before = previousScenario.primary;
+    const after = currentResult.primary;
+    label.textContent = before === after ? t("Same primary form") : `${t(forms[before].name)} → ${t(forms[after].name)}`;
+    if (changed.length === 1) {
+        const group = changed[0];
+        const oldOption = bridgeGroups[group].options[previousScenario.selection[group]];
+        const option = selectedBridgeOption(group);
+        impact.textContent = `${t(oldOption.label)} → ${t(option.label)}: ${t(option.insight)}`;
+    } else {
+        impact.textContent = t(currentResult.summary);
+    }
 }
 
 export function updateBridge() {
-    activeBridgePreset = matchingBridgePreset();
+    const activeBridgePreset = matchingBridgePreset();
+    document.getElementById("scenario-preset-select").value = activeBridgePreset ?? "";
     document.querySelectorAll("[data-bridge-preset]").forEach((button) => {
         button.setAttribute("aria-pressed", String(button.dataset.bridgePreset === activeBridgePreset));
     });
-    document.querySelectorAll("[data-bridge-option]").forEach((button) => {
-        button.setAttribute(
-            "aria-pressed",
-            String(bridgeSelection[button.dataset.bridgeGroup] === button.dataset.bridgeOption)
-        );
+    document.querySelectorAll("select[data-bridge-group]").forEach((field) => {
+        const group = field.dataset.bridgeGroup;
+        field.value = bridgeSelection[group];
+        field.classList.toggle("has-changed", Boolean(previousScenario && previousScenario.selection[group] !== field.value));
+        const option = selectedBridgeOption(group);
+        field.previousElementSibling.textContent = t(option.label);
+        document.getElementById(`bridge-link-${group}-label`).textContent = t(option.label);
+        document.getElementById(`bridge-link-${group}`).textContent = t(option.insight);
     });
 
     const calculated = calculateBridgeMatches();
-    const preset = activeBridgePreset ? bridgePresets[activeBridgePreset] : null;
+    const preset = bridgePresets[activeBridgePreset];
     const primary = preset?.primary ?? calculated.primary;
     const adjacent = preset?.adjacent ?? calculated.adjacent;
-    const primaryForm = forms[primary];
-    const adjacentForm = forms[adjacent];
     const profile = modelProfiles[primary];
-    const strainsPrimary = bridgeGroupOrder.some((group) =>
-        (selectedBridgeOption(group).strains || []).includes(primary)
-    );
+    const strainsPrimary = bridgeGroupOrder.some((group) => selectedBridgeOption(group).strains?.includes(primary));
     const fitState = preset?.fitState ||
         (strainsPrimary ? "Needs a combination" : calculated.spread <= 2 ? "Hybrid opportunity" : "Natural fit");
     const tensions = matchedBridgeTensions(activeBridgePreset, primary);
-    const previousResult = currentResult;
-    currentResult = { primary, adjacent };
-    const change = pendingChange;
-    pendingChange = null;
-
-    document.getElementById("bridge-plain").textContent = t(formLearning[primary].plain);
-    document.getElementById("bridge-primary").textContent = t(primaryForm.name);
-    document.getElementById("bridge-adjacent").textContent = t(adjacentForm.name);
-    document.getElementById("bridge-dominant").textContent = t(primaryForm.dominant);
-    document.getElementById("bridge-anchor").textContent = t(primaryForm.anchor);
+    currentResult = { primary, adjacent, selection: { ...bridgeSelection }, tension: tensions[0], summary: preset?.summary || profile.fit };
+    document.getElementById("bridge-primary").textContent = t(forms[primary].name);
+    document.getElementById("bridge-adjacent").textContent = t(forms[adjacent].name);
     document.getElementById("bridge-fit-state").textContent = t(fitState);
-    document.getElementById("bridge-fit-summary").textContent = t(preset?.summary || profile.fit);
-    document.getElementById("bridge-diagram").innerHTML =
-        structureSvg(primaryForm.diagram, t(`${primaryForm.name} structural signature`));
-    document.getElementById("bridge-diagram-reading").textContent = t(formLearning[primary].diagram);
+    document.getElementById("bridge-fit-summary").textContent = t(currentResult.summary);
     renderStructureResolution(primary, adjacent);
-    document.getElementById("bridge-live-primary").textContent = t(primaryForm.name);
-    document.getElementById("bridge-live-adjacent").textContent = `${t("Pairs with")} ${t(adjacentForm.name)}`;
-
-    const linkParts = [
-        ["customer", "bridge-link-customer"],
-        ["value", "bridge-link-value"],
-        ["economics", "bridge-link-economics"],
-        ["boundary", "bridge-link-boundary"]
-    ];
-    linkParts.forEach(([group, id]) => {
-        const option = selectedBridgeOption(group);
-        document.getElementById(`${id}-label`).textContent = t(option.label);
-        document.getElementById(id).textContent = t(option.insight);
-    });
-
     document.getElementById("bridge-tension-list").innerHTML = tensions.map((tension) => `
         <article class="bridge-tension">
           <h3>${escapeHtml(t(tension.title))}</h3>
@@ -203,88 +266,83 @@ export function updateBridge() {
           <p class="response"><strong>${escapeHtml(t("Organization design response"))}:</strong> ${escapeHtml(t(tension.response))}</p>
         </article>
       `).join("");
-    document.getElementById("bridge-experiment").textContent = t(tensions[0].response);
-    document.getElementById("bridge-whatif-text").textContent =
-        t(tensions[0].whatIf || profile.whatIf);
-    document.getElementById("bridge-announcement").textContent =
-        `${t(primaryForm.name)} ${t("Pairs with")} ${t(adjacentForm.name)}. ${t(fitState)}. ${t(tensions[0].title)}.`;
+    document.getElementById("bridge-whatif-text").textContent = t(tensions[0].whatIf || profile.whatIf);
+    renderInspection();
+    renderChange();
     renderScenarioComparison();
-    showChangeFeedback(change, previousResult);
     applyStaticTranslations(document.getElementById("view-bridge"));
 }
 
-// Only user-initiated option clicks pass a change; language switches re-render without one, so feedback clears.
-function showChangeFeedback(change, previousResult) {
-    const notes = document.querySelectorAll(".bridge-change-note");
-    const announcement = document.getElementById("bridge-announcement");
-    document.querySelectorAll(".bridge-impact").forEach((element) => { element.hidden = true; });
-    notes.forEach((note) => { note.hidden = true; });
-    if (!change || !previousResult) return;
-
-    const primaryChanged = previousResult.primary !== currentResult.primary;
-    const message = primaryChanged
-        ? `${t("Result changed")}: ${t(forms[previousResult.primary].name)} → ${t(forms[currentResult.primary].name)}`
-        : t("Same result, but the reasons and risks below were updated");
-    notes.forEach((note) => {
-        note.textContent = message;
-        note.hidden = false;
-    });
-    announcement.textContent = `${message}. ${announcement.textContent}`;
-
-    const impact = document.getElementById(`bridge-impact-${change.group}`);
-    impact.textContent = `${t("Effect of this choice")}: ${t(selectedBridgeOption(change.group).insight)}`;
-    impact.hidden = false;
-
-    const target = document.getElementById(primaryChanged ? "bridge-primary" : "bridge-tension-list");
-    target.classList.remove("is-updated");
-    void target.offsetWidth;
-    target.classList.add("is-updated");
-    window.setTimeout(() => target.classList.remove("is-updated"), 1400);
+// Only direct edits create an undo step. Cases and lessons start a fresh scenario.
+function setScenario(selection, remember = false) {
+    const changed = bridgeGroupOrder.some((group) => selection[group] !== bridgeSelection[group]);
+    if (remember && !changed) {
+        modelView = "primary";
+        renderInspection();
+        return;
+    }
+    previousScenario = remember ? currentResult : null;
+    modelView = "primary";
+    Object.assign(bridgeSelection, selection);
+    updateBridge();
 }
 
 export function applyBridgePreset(presetKey) {
-    const preset = bridgePresets[presetKey];
-    Object.assign(bridgeSelection, preset.selection);
-    activeBridgePreset = presetKey;
-    updateBridge();
+    setScenario(bridgePresets[presetKey].selection);
 }
 
 export function applyBridgeSelection(selection) {
-    Object.assign(bridgeSelection, selection);
-    activeBridgePreset = matchingBridgePreset();
-    updateBridge();
+    setScenario(selection);
 }
 
 export function initBridgeView() {
+    const picker = document.getElementById("scenario-preset-select");
+    for (const [key, preset] of Object.entries(bridgePresets)) {
+        picker.add(new Option(preset.label, key));
+    }
+    picker.addEventListener("change", () => setScenario(bridgePresets[picker.value].selection, true));
     document.getElementById("bridge-save").addEventListener("click", () => {
-        savedScenario = { selection: { ...bridgeSelection }, ...currentResult };
+        savedScenario = currentResult;
         renderScenarioComparison();
+        document.getElementById("bridge-compare").focus({ preventScroll: true });
+        document.getElementById("bridge-announcement").textContent = t("Saved. Change one choice to see what follows.");
+    });
+    document.getElementById("bridge-compare").addEventListener("click", () => {
+        const panel = document.getElementById("scenario-comparison");
+        panel.focus({ preventScroll: true });
+        panel.scrollIntoView({ block: "start" });
     });
     document.getElementById("bridge-clear").addEventListener("click", () => {
         savedScenario = null;
         renderScenarioComparison();
-        document.getElementById("bridge-save").focus();
+        document.getElementById("bridge-save").focus({ preventScroll: true });
     });
     document.getElementById("bridge-open-form").addEventListener("click", () => {
-        document.dispatchEvent(new CustomEvent("atlas:inspect-form", { detail: currentResult.primary }));
+        document.dispatchEvent(new CustomEvent("atlas:inspect-form", { detail: currentResult[modelView] }));
     });
-    document.querySelectorAll("[data-bridge-option]").forEach((button) => {
+    document.querySelectorAll("[data-model-view]").forEach((button) => {
         button.addEventListener("click", () => {
-            bridgeSelection[button.dataset.bridgeGroup] = button.dataset.bridgeOption;
-            pendingChange = { group: button.dataset.bridgeGroup };
-            document.getElementById("bridge-hint").hidden = true;
-            updateBridge();
+            modelView = button.dataset.modelView;
+            renderInspection();
         });
     });
-
+    document.querySelectorAll("select[data-bridge-group]").forEach((field) => {
+        // The native picker stays interactive; its visible value can wrap on narrow screens.
+        const value = document.createElement("span");
+        value.className = "scenario-value";
+        value.setAttribute("aria-hidden", "true");
+        value.setAttribute("data-no-translate", "");
+        field.before(value);
+        field.addEventListener("change", () => {
+            setScenario({ ...bridgeSelection, [field.dataset.bridgeGroup]: field.value }, true);
+        });
+    });
     document.querySelectorAll("[data-bridge-preset]").forEach((button) => {
-        button.addEventListener("click", () => {
-            document.getElementById("bridge-hint").hidden = true;
-            applyBridgePreset(button.dataset.bridgePreset);
-        });
+        button.addEventListener("click", () => setScenario(bridgePresets[button.dataset.bridgePreset].selection, true));
     });
-
-    document.getElementById("bridge-reset").addEventListener("click", () => {
-        applyBridgePreset("multi_sided");
+    document.getElementById("bridge-reset").addEventListener("click", () => setScenario(bridgePresets.multi_sided.selection, true));
+    document.getElementById("bridge-undo").addEventListener("click", () => {
+        setScenario(previousScenario.selection);
+        document.querySelector('[data-model-view="primary"]').focus({ preventScroll: true });
     });
 }

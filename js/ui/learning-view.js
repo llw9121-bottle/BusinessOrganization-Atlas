@@ -12,7 +12,7 @@ let currentView = "bridge";
 function openLearningView(view) {
     showView(view);
     const heading = exampleActive && view === "bridge"
-        ? document.querySelector("#bridge-workspace h2")
+        ? document.querySelector("#bridge-workspace h1")
         : document.querySelector(`#view-${view} h1, #view-${view} h2`);
     heading?.setAttribute("tabindex", "-1");
     heading?.focus({ preventScroll: true });

@@ -356,12 +356,12 @@ for (const presetKey of markupValues("data-case-bridge")) {
 for (const viewName of markupValues("data-about-target")) {
     assert.ok(idSet.has(`view-${viewName}`), `Unknown data-about-target value: ${viewName}`);
 }
-for (const tag of html.matchAll(/<[^>]*\bdata-bridge-option="[^"]+"[^>]*>/g)) {
-    const groupKey = tag[0].match(/\bdata-bridge-group="([^"]+)"/)?.[1];
-    const optionKey = tag[0].match(/\bdata-bridge-option="([^"]+)"/)?.[1];
-    assert.ok(groupKey, `Bridge option ${optionKey} is missing data-bridge-group.`);
-    assert.ok(groupKey in bridgeGroups, `Unknown data-bridge-group value: ${groupKey}`);
-    assert.ok(optionKey in bridgeGroups[groupKey].options, `Unknown bridge option: ${groupKey}/${optionKey}`);
+assert.deepEqual(markupValues("data-bridge-group"), groupKeys, "Expected all four business choices.");
+for (const group of groupKeys) {
+    const field = html.match(new RegExp(`<select data-bridge-group="${group}">([\\s\\S]*?)</select>`));
+    assert.ok(field, `Missing bridge field: ${group}`);
+    const options = [...field[1].matchAll(/<option value="([^"]+)"/g)].map((match) => match[1]);
+    assert.deepEqual(options, Object.keys(bridgeGroups[group].options), `Unexpected choices for ${group}`);
 }
 
 // --- Locales and documentation ----------------------------------------

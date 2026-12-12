@@ -402,147 +402,128 @@
     </section>
 
     <section class="view" id="view-bridge" role="tabpanel" aria-labelledby="tab-bridge">
-      <div class="studio-hero">
-        <div class="studio-hero-copy">
-          <h1>How should your<br>business <em>organize?</em></h1>
-          <p>Connect how you create value to how people work together. Explore the choices, understand the trade-offs, and find a structure that fits.</p>
-          <div class="studio-actions"><button class="studio-button primary" type="button" data-start-example>Explore an example <span aria-hidden="true">↗</span></button><a class="studio-button quiet" href="#bridge-workspace">Build your scenario <span aria-hidden="true">↓</span></a></div>
-          <span class="hero-footnote">Nine model blocks. Seven organizational forms. One connected system.</span>
+      <header class="scenario-heading" id="bridge-workspace">
+        <h1>Organization simulator</h1>
+        <div class="scenario-actions">
+          <button class="studio-button quiet" type="button" data-start-example>Explore an example</button>
+          <button class="studio-button primary" id="bridge-save" type="button">Save for comparison</button>
+          <button class="studio-button primary" id="bridge-compare" type="button" aria-controls="scenario-comparison" hidden>Compare scenarios</button>
+          <button class="studio-button" id="bridge-clear" type="button" hidden>Clear comparison</button>
         </div>
-        <div class="concept-flow" aria-label="Business choices lead to coordination needs, organizational forms, and trade-offs">
-          <div class="concept-flow-top"><span class="studio-label">From value to structure</span><span class="concept-live"><span aria-hidden="true"></span> Explore the connection</span></div>
-          <div class="concept-step"><span class="concept-number">01</span><div><span>Business model</span><strong>How do you create value?</strong><small>Customers · offer · economics</small></div><span class="concept-symbol" aria-hidden="true">↗</span></div>
-          <div class="concept-step"><span class="concept-number">02</span><div><span>Coordination needs</span><strong>What does the work require?</strong><small>Standards · expertise · collaboration</small></div><span class="concept-symbol" aria-hidden="true">⇄</span></div>
-          <div class="concept-step featured"><span class="concept-number">03</span><div><span>Organizational form</span><strong>How should people organize?</strong><small>Decisions · teams · authority</small></div><span class="concept-symbol" aria-hidden="true">⌘</span></div>
-          <div class="concept-caption"><span aria-hidden="true">↳</span><span>Every structure brings a trade-off. Find what balances it.</span></div>
+      </header>
+      <div class="scenario-presets" role="group" aria-label="Business model">
+        <select id="scenario-preset-select" aria-label="Business model">
+          <option value="" disabled>Custom scenario</option>
+        </select>
+        <div class="preset-row">
+          <button class="preset" type="button" data-bridge-preset="unbundled" aria-pressed="false">Unbundled businesses</button>
+          <button class="preset" type="button" data-bridge-preset="long_tail" aria-pressed="false">Long Tail</button>
+          <button class="preset" type="button" data-bridge-preset="multi_sided" aria-pressed="true">Multi-sided platform</button>
+          <button class="preset" type="button" data-bridge-preset="free" aria-pressed="false">FREE / cross-subsidy</button>
+          <button class="preset" type="button" data-bridge-preset="open" aria-pressed="false">Open model</button>
         </div>
       </div>
-
-      <nav class="learning-path" aria-label="Start here">
-        <button type="button" data-learn-target="canvas"><span class="path-number">01</span><span><strong>Understand the model</strong><small>Explore the nine building blocks</small></span><span aria-hidden="true">↗</span></button>
-        <button type="button" data-start-example><span class="path-number">02</span><span><strong>Follow a real example</strong><small>See how Google Search connects the ideas</small></span><span aria-hidden="true">↗</span></button>
-        <button type="button" data-learn-target="forms"><span class="path-number">03</span><span><strong>Compare ways to organize</strong><small>Discover what makes each form work</small></span><span aria-hidden="true">↗</span></button>
-      </nav>
-
-      <div class="workspace-heading" id="bridge-workspace"><div><h2>Change a choice.<br>See what follows.</h2></div><p>Choose who you serve, what you offer, how it is funded, and where the work happens. Follow the reasoning from each choice to a possible structure.</p></div>
-
-      <ol class="bridge-steps" aria-label="How to use this page">
-        <li><span class="path-number">1</span><span><strong>Choose</strong><small>Pick one option in each of the four questions</small></span></li>
-        <li><span class="path-number">2</span><span><strong>Read the result</strong><small>The suggested organization updates instantly</small></span></li>
-        <li><span class="path-number">3</span><span><strong>Go deeper</strong><small>Follow the reasoning or open the form</small></span></li>
-      </ol>
-
-      <div class="bridge-layout">
-        <div class="bridge-controls">
-          <h3 class="bridge-column-title">Your business choices</h3>
-          <p class="bridge-hint" id="bridge-hint">Try clicking a different option and watch the result change.</p>
-          <div class="preset-block">
-            <span class="preset-label">Start from a common business model</span>
-            <div class="preset-row">
-              <button class="preset" type="button" data-bridge-preset="unbundled" aria-pressed="false">Unbundled businesses</button>
-              <button class="preset" type="button" data-bridge-preset="long_tail" aria-pressed="false">Long Tail</button>
-              <button class="preset" type="button" data-bridge-preset="multi_sided" aria-pressed="true">Multi-sided platform</button>
-              <button class="preset" type="button" data-bridge-preset="free" aria-pressed="false">FREE / cross-subsidy</button>
-              <button class="preset" type="button" data-bridge-preset="open" aria-pressed="false">Open model</button>
-            </div>
-            <p class="bridge-preset-copy">Try a recognizable pattern, then change its logic. The result is an interpretation, not a prescription.</p>
+      <div class="scenario-feedback" data-no-translate>
+        <strong id="bridge-change"></strong>
+        <p id="bridge-impact"></p>
+        <button class="studio-button" type="button" id="bridge-undo" hidden></button>
+      </div>
+      <div class="scenario-workbench">
+        <section class="scenario-inputs" aria-labelledby="scenario-input-title">
+          <h2 id="scenario-input-title"><span>01</span> Business model</h2>
+          <div class="scenario-fields">
+            <label class="scenario-field">
+              <span>Who do you serve?</span>
+              <select data-bridge-group="customer">
+                <option value="mass">Mass market</option>
+                <option value="niche">Niche</option>
+                <option value="segmented">Segmented</option>
+                <option value="diversified">Diversified</option>
+                <option value="multi_sided" selected>Multi-sided</option>
+              </select>
+            </label>
+            <label class="scenario-field">
+              <span>What must you excel at?</span>
+              <select data-bridge-group="value">
+                <option value="price_reliability">Price and reliability</option>
+                <option value="expertise">Expertise</option>
+                <option value="novelty">Novelty</option>
+                <option value="access_network" selected>Access and network</option>
+                <option value="identity_community">Identity and community</option>
+              </select>
+            </label>
+            <label class="scenario-field">
+              <span>How is the work funded?</span>
+              <select data-bridge-group="economics">
+                <option value="transaction">One-time transaction</option>
+                <option value="recurring">Recurring service</option>
+                <option value="free_subsidy" selected>Cross-subsidy / FREE</option>
+                <option value="outcome_sharing">Outcome and risk sharing</option>
+                <option value="membership_mission">Membership / mission</option>
+              </select>
+            </label>
+            <label class="scenario-field">
+              <span>Where does the work happen?</span>
+              <select data-bridge-group="boundary">
+                <option value="owned">Fully owned</option>
+                <option value="mixed">Mixed</option>
+                <option value="networked">Outsourced / networked</option>
+                <option value="open" selected>Open ecosystem</option>
+              </select>
+            </label>
           </div>
+          <button class="studio-button quiet" id="bridge-reset" type="button">Reset to multi-sided platform</button>
+        </section>
 
-          <div class="bridge-live-summary" aria-live="polite">
-            <span>Your result</span>
-            <strong id="bridge-live-primary">Programmed Machine</strong>
-            <small id="bridge-live-adjacent">Pairs with Divisional Form</small>
-            <p class="bridge-change-note" data-no-translate hidden></p>
-            <a href="#bridge-result">See reasoning ↓</a>
+        <section class="scenario-stage" aria-labelledby="scenario-stage-title">
+          <h2 id="scenario-stage-title"><span>02</span> Organizational form</h2>
+          <div class="scenario-views" role="group" aria-label="Organizational forms">
+            <button type="button" data-model-view="primary" aria-pressed="true"><span>Primary form</span><strong id="bridge-primary"></strong></button>
+            <button type="button" data-model-view="adjacent" aria-pressed="false"><span>Also consider</span><strong id="bridge-adjacent"></strong></button>
           </div>
-
-          <fieldset class="bridge-group">
-            <legend>Who do you serve?</legend>
-            <p>Who creates the demand for this organization’s value?</p>
-            <div class="bridge-options">
-              <button class="bridge-option" type="button" data-bridge-group="customer" data-bridge-option="mass" aria-pressed="false">Mass market</button>
-              <button class="bridge-option" type="button" data-bridge-group="customer" data-bridge-option="niche" aria-pressed="false">Niche</button>
-              <button class="bridge-option" type="button" data-bridge-group="customer" data-bridge-option="segmented" aria-pressed="false">Segmented</button>
-              <button class="bridge-option" type="button" data-bridge-group="customer" data-bridge-option="diversified" aria-pressed="false">Diversified</button>
-              <button class="bridge-option" type="button" data-bridge-group="customer" data-bridge-option="multi_sided" aria-pressed="true">Multi-sided</button>
-            </div>
-            <p class="bridge-impact" id="bridge-impact-customer" data-no-translate hidden></p>
-          </fieldset>
-
-          <fieldset class="bridge-group">
-            <legend>What must you excel at?</legend>
-            <p>What must the organization actually be excellent at?</p>
-            <div class="bridge-options">
-              <button class="bridge-option" type="button" data-bridge-group="value" data-bridge-option="price_reliability" aria-pressed="false">Price and reliability</button>
-              <button class="bridge-option" type="button" data-bridge-group="value" data-bridge-option="expertise" aria-pressed="false">Expertise</button>
-              <button class="bridge-option" type="button" data-bridge-group="value" data-bridge-option="novelty" aria-pressed="false">Novelty</button>
-              <button class="bridge-option" type="button" data-bridge-group="value" data-bridge-option="access_network" aria-pressed="true">Access and network</button>
-              <button class="bridge-option" type="button" data-bridge-group="value" data-bridge-option="identity_community" aria-pressed="false">Identity and community</button>
-            </div>
-            <p class="bridge-impact" id="bridge-impact-value" data-no-translate hidden></p>
-          </fieldset>
-
-          <fieldset class="bridge-group">
-            <legend>How is the work funded?</legend>
-            <p>How does value turn into resources, and who carries the risk?</p>
-            <div class="bridge-options">
-              <button class="bridge-option" type="button" data-bridge-group="economics" data-bridge-option="transaction" aria-pressed="false">One-time transaction</button>
-              <button class="bridge-option" type="button" data-bridge-group="economics" data-bridge-option="recurring" aria-pressed="false">Recurring service</button>
-              <button class="bridge-option" type="button" data-bridge-group="economics" data-bridge-option="free_subsidy" aria-pressed="true">Cross-subsidy / FREE</button>
-              <button class="bridge-option" type="button" data-bridge-group="economics" data-bridge-option="outcome_sharing" aria-pressed="false">Outcome and risk sharing</button>
-              <button class="bridge-option" type="button" data-bridge-group="economics" data-bridge-option="membership_mission" aria-pressed="false">Membership / mission</button>
-            </div>
-            <p class="bridge-impact" id="bridge-impact-economics" data-no-translate hidden></p>
-          </fieldset>
-
-          <fieldset class="bridge-group">
-            <legend>Where does the work happen?</legend>
-            <p>What must remain inside, and what should connect through a wider network?</p>
-            <div class="bridge-options">
-              <button class="bridge-option" type="button" data-bridge-group="boundary" data-bridge-option="owned" aria-pressed="false">Fully owned</button>
-              <button class="bridge-option" type="button" data-bridge-group="boundary" data-bridge-option="mixed" aria-pressed="false">Mixed</button>
-              <button class="bridge-option" type="button" data-bridge-group="boundary" data-bridge-option="networked" aria-pressed="false">Outsourced / networked</button>
-              <button class="bridge-option" type="button" data-bridge-group="boundary" data-bridge-option="open" aria-pressed="true">Open ecosystem</button>
-            </div>
-            <p class="bridge-impact" id="bridge-impact-boundary" data-no-translate hidden></p>
-          </fieldset>
-
-          <button class="bridge-reset" id="bridge-reset" type="button">Reset to multi-sided platform</button>
-          <div class="scenario-tools"><button class="studio-button" id="bridge-save" type="button">Save for comparison</button><button class="studio-button quiet" id="bridge-clear" type="button" hidden>Clear comparison</button></div>
-          <section class="scenario-comparison" id="scenario-comparison" aria-live="polite" hidden></section>
-        </div>
-
-        <aside class="bridge-result" id="bridge-result">
-          <span class="sr-only" id="bridge-announcement" aria-live="polite"></span>
-          <div class="bridge-result-head">
-            <p class="bridge-change-note" data-no-translate hidden></p>
-            <p class="bridge-plain" id="bridge-plain"></p>
-            <h2 id="bridge-primary">Programmed Machine</h2>
-            <span class="bridge-fit-state" id="bridge-fit-state">Hybrid opportunity</span>
-            <p class="bridge-fit-summary" id="bridge-fit-summary">The model needs a stable platform core while several interdependent sides follow different economic needs.</p>
-            <div class="bridge-result-meta">
-              <div class="bridge-meta-item">
-                <span>Also consider</span>
-                <strong id="bridge-adjacent">Divisional Form</strong>
-              </div>
-              <div class="bridge-meta-item">
-                <span>What drives this structure</span>
-                <strong id="bridge-dominant">Efficiency</strong>
-              </div>
-              <div class="bridge-meta-item">
-                <span>Keep it balanced with</span>
-                <strong id="bridge-anchor">Collaboration</strong>
+          <figure class="scenario-figure">
+            <div class="model-window">
+              <div id="bridge-diagram"></div>
+              <div id="model-tools" role="group" aria-label="View controls" hidden>
+                <button type="button" id="model-rotate" aria-label="Rotate model" aria-pressed="false" title="Rotate model"><img src="assets/vendor/lucide/rotate-3d.svg" alt=""></button>
+                <button type="button" id="model-in" aria-label="Zoom in" title="Zoom in"><img src="assets/vendor/lucide/zoom-in.svg" alt=""></button>
+                <button type="button" id="model-out" aria-label="Zoom out" title="Zoom out"><img src="assets/vendor/lucide/zoom-out.svg" alt=""></button>
+                <button type="button" id="model-reset" aria-label="Reset view" title="Reset view"><img src="assets/vendor/lucide/rotate-ccw.svg" alt=""></button>
               </div>
             </div>
+            <div id="model-roles" role="group" aria-label="Team roles" hidden>
+              <button type="button" data-role-index="0" aria-pressed="false"></button>
+              <button type="button" data-role-index="1" aria-pressed="false"></button>
+              <button type="button" data-role-index="2" aria-pressed="false"></button>
+            </div>
+            <figcaption id="bridge-diagram-reading" aria-live="polite" data-no-translate></figcaption>
+          </figure>
+          <div class="scenario-forces">
+            <div><span>What drives this structure</span><strong id="bridge-dominant"></strong></div>
+            <div><span>Keep it balanced with</span><strong id="bridge-anchor"></strong></div>
           </div>
+        </section>
 
-          <div class="bridge-structure" id="bridge-structure-diagram"></div>
-
-          <div class="bridge-diagram" id="bridge-diagram"></div>
-          <p class="diagram-reading" id="bridge-diagram-reading"></p>
-
-          <div class="bridge-links">
-            <span class="bridge-section-label">Why these choices point here</span>
+        <aside class="scenario-response" id="bridge-result" aria-labelledby="scenario-response-title">
+          <h2 id="scenario-response-title"><span>03</span> Organization design response</h2>
+          <span class="sr-only" id="bridge-announcement" aria-live="polite" data-no-translate></span>
+          <h3 id="bridge-plain"></h3>
+          <p id="bridge-power"></p>
+          <div class="scenario-action">
+            <h4>A small experiment to try</h4>
+            <p id="bridge-experiment"></p>
+          </div>
+          <h4>Where it gets hard</h4>
+          <p id="bridge-risk"></p>
+          <button class="studio-button" id="bridge-open-form" type="button">Explore this form</button>
+        </aside>
+      </div>
+      <section class="scenario-comparison" id="scenario-comparison" tabindex="-1" hidden></section>
+      <details class="scenario-reasons">
+        <summary>Why these choices point here</summary>
+        <div class="scenario-analysis">
+          <div>
+            <h3>Coordination needs</h3>
             <dl class="bridge-link-list">
               <div class="bridge-link-row">
                 <dt>Customers</dt>
@@ -562,23 +543,21 @@
               </div>
             </dl>
           </div>
-
-          <div class="bridge-tensions">
-            <span class="bridge-section-label">Where it gets hard</span>
+          <div>
+            <h3 id="bridge-fit-state"></h3>
+            <p id="bridge-fit-summary"></p>
+            <div class="bridge-structure" id="bridge-structure-diagram"></div>
             <div class="bridge-tension-list" id="bridge-tension-list"></div>
+            <p id="bridge-whatif-text"></p>
           </div>
-
-          <div class="bridge-experiment">
-            <span class="bridge-section-label">A small experiment to try</span>
-            <p id="bridge-experiment">Separate platform stewardship from the commercial interests of any single side.</p>
-          </div>
-
-          <div class="bridge-whatif">
-            <p id="bridge-whatif-text">What if the subsidized side began paying?</p>
-          </div>
-          <div class="result-next"><button class="studio-button" id="bridge-open-form" type="button">Explore this form <span aria-hidden="true">↗</span></button><span>Interpretation, not a diagnosis.</span></div>
-        </aside>
-      </div>
+        </div>
+      </details>
+      <nav class="learning-path" aria-label="Start here">
+        <button type="button" data-learn-target="canvas"><span class="path-number">01</span><span><strong>Understand the model</strong><small>Explore the nine building blocks</small></span><span aria-hidden="true">↗</span></button>
+        <button type="button" data-start-example><span class="path-number">02</span><span><strong>Follow a real example</strong><small>See how Google Search connects the ideas</small></span><span aria-hidden="true">↗</span></button>
+        <button type="button" data-learn-target="forms"><span class="path-number">03</span><span><strong>Compare ways to organize</strong><small>Discover what makes each form work</small></span><span aria-hidden="true">↗</span></button>
+      </nav>
+      <p class="scenario-disclaimer">Interpretation, not a diagnosis.</p>
     </section>
 
     <section class="view" id="view-canvas" role="tabpanel" aria-labelledby="tab-canvas" hidden>

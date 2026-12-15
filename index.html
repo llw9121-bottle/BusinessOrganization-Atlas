@@ -26,13 +26,14 @@
   <link rel="stylesheet" href="styles/responsive.css">
   <link rel="stylesheet" href="styles/overrides.css">
   <link rel="stylesheet" href="styles/scenario-tools.css">
+  <link rel="stylesheet" href="styles/ai-lenses.css">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
 
   <header class="masthead">
     <div class="shell masthead-inner">
-      <div class="brand" aria-label="Business and organization atlas">
+      <div class="brand" role="group" aria-label="Business and organization atlas">
         <span class="brand-seal" aria-hidden="true">B×O</span>
         <span class="brand-copy">
           <strong>Business × Organization Atlas</strong>
@@ -102,14 +103,17 @@
 
   <main id="main-content" class="shell">
     <aside class="lesson-bar" id="lesson-bar" aria-label="Guided example" hidden>
-      <div class="lesson-context"><span class="lesson-dot" aria-hidden="true"></span><div><span class="studio-label">Guided example</span><strong>Google Search</strong><p id="lesson-note"></p></div></div>
+      <div class="lesson-context" data-no-translate><span class="lesson-dot" aria-hidden="true"></span><div><span class="studio-label" id="lesson-source"></span><strong id="lesson-title"></strong><p id="lesson-note"></p></div></div>
       <nav class="lesson-steps" aria-label="Example learning path">
         <button type="button" data-lesson-step="canvas"><span>01</span> Canvas</button>
         <button type="button" data-lesson-step="bridge"><span>02</span> Business → Org</button>
         <button type="button" data-lesson-step="forms"><span>03</span> Forms</button>
         <button type="button" data-lesson-step="forces"><span>04</span> Forces</button>
       </nav>
-      <button class="studio-button quiet" id="lesson-close" type="button">Leave example</button>
+      <div class="lesson-actions">
+        <button class="studio-button quiet" id="lesson-close" type="button">Exit and restore</button>
+        <button class="studio-button primary" id="lesson-apply" type="button">Apply to current scenario</button>
+      </div>
     </aside>
     <section class="view" id="view-atlas" role="tabpanel" aria-labelledby="tab-atlas" hidden>
       <div class="hero">
@@ -237,6 +241,10 @@
         </aside>
       </div>
 
+      <details id="ai-mix" class="ai-section" data-no-translate>
+        <summary></summary>
+        <div id="ai-mix-content"></div>
+      </details>
       <div class="force-strip">
         <div class="force-strip-head">
           <h3>Seven forces in the field</h3>
@@ -315,12 +323,14 @@
             </p>
           </div>
 
+          <div id="ai-form-mode" class="ai-options" data-no-translate></div>
           <div class="detail-visual-grid">
             <div class="signature">
               <span class="signature-label">Key traits</span>
               <div id="detail-diagram"></div>
               <p id="detail-boundary" hidden>Boundary form: power is contested, with no stable reporting structure.</p>
             </div>
+            <div id="ai-form" data-no-translate hidden></div>
             <div class="force-relation">
               <span class="force-relation-label">Force relationship</span>
               <div class="force-pair">
@@ -344,6 +354,11 @@
               </p>
             </div>
           </div>
+
+          <details id="ai-capability" class="ai-section" data-no-translate hidden>
+            <summary></summary>
+            <div class="evolution-body"></div>
+          </details>
 
           <div class="detail-facts-grid">
             <section class="detail-block">
@@ -402,7 +417,7 @@
             <div class="model-tension">
               <span>Likely model tension</span>
               <p id="mirror-tension">Growth or recurring services expose the organization's dependence on one person.</p>
-              <button class="bridge-explore" id="mirror-explore" type="button">Try matching business choices →</button>
+              <button class="bridge-explore" id="mirror-explore" type="button">Preview these business choices →</button>
             </div>
           </section>
         </article>
@@ -432,6 +447,7 @@
           </div>
           <div class="report-options">
             <label class="tool-option" id="comparison-option" hidden><input type="checkbox" id="include-comparison" checked>Include A/B comparison in report</label>
+            <label class="tool-option" hidden><input type="checkbox" id="include-delegation" checked>Include responsibilities and risks in PDF and Excel</label>
             <label class="tool-option" id="estimate-option" hidden><input type="checkbox" id="include-estimate" checked>Include assumptions in PDF and Excel</label>
           </div>
           <p id="export-status" class="tool-status" role="status" data-no-translate></p>
@@ -442,6 +458,8 @@
             <input type="url" id="share-link" readonly>
             <button type="button" class="studio-button" id="share-copy"><img src="assets/vendor/lucide/link.svg" alt="">Copy link</button>
           </div>
+          <label class="tool-option" hidden><input type="checkbox" id="share-delegation" aria-describedby="share-pending">Share only the current delegation with anyone with the link (not A)</label>
+          <p class="tool-status is-error" id="share-pending" hidden>Confirm roles for this form before sharing the delegation.</p>
           <label class="tool-option" hidden><input type="checkbox" id="share-estimate">Include assumptions visible to everyone with the link</label>
           <p id="share-status" class="tool-status" role="status" data-no-translate></p>
         </section>
@@ -451,6 +469,7 @@
             <input id="archive-name" type="text" maxlength="80" autocomplete="off" aria-label="Scenario name" aria-describedby="tools-status" required>
             <button type="button" id="archive-save" class="studio-button"><img src="assets/vendor/lucide/archive.svg" alt="">Save scenario</button>
           </div>
+          <label class="tool-option" hidden><input type="checkbox" id="archive-delegation" checked>Save current responsibilities and any baseline A</label>
           <label class="tool-option" hidden><input type="checkbox" id="archive-estimate" checked>Save assumptions on this device</label>
           <p id="tools-status" class="tool-status" role="status" data-no-translate></p>
           <ul id="archive-list" data-no-translate></ul>
@@ -572,6 +591,7 @@
               <select id="model-unit" aria-controls="bridge-diagram-reading" data-no-translate></select>
             </label>
             <figcaption id="bridge-diagram-reading" aria-live="polite" data-no-translate></figcaption>
+            <div id="task-paths" hidden data-no-translate></div>
           </figure>
           <div class="scenario-forces" id="model-forces">
             <div><span>What drives this structure</span><strong id="bridge-dominant"></strong></div>
@@ -581,7 +601,9 @@
 
         <aside class="scenario-response" id="bridge-result" aria-labelledby="scenario-response-title">
           <h2 id="scenario-response-title"><span>03</span> Organization design response</h2>
-          <span class="sr-only" id="bridge-announcement" aria-live="polite" data-no-translate></span>
+          <span class="sr-only" id="bridge-announcement" role="status" aria-live="polite" aria-atomic="true" data-no-translate></span>
+          <button type="button" id="task-toggle" aria-expanded="false" aria-controls="task-editor task-paths" data-no-translate></button>
+          <div id="task-editor" hidden data-no-translate></div>
           <h3 id="bridge-plain"></h3>
           <p id="bridge-power"></p>
           <div class="scenario-action">
@@ -592,9 +614,10 @@
           <h4>Where it gets hard</h4>
           <p id="bridge-risk"></p>
           <button class="studio-button" id="bridge-open-form" type="button">Explore this form</button>
-          <button class="studio-button" id="bridge-open-forces" type="button">Try the seven forces →</button>
+          <button class="studio-button" id="bridge-open-forces" type="button">View related force →</button>
         </aside>
       </div>
+      <section id="task-comparison" aria-labelledby="task-comparison-title" aria-describedby="task-insight" tabindex="-1" data-no-translate hidden></section>
       <section class="scenario-comparison" id="scenario-comparison" tabindex="-1" data-no-translate hidden></section>
       <details class="scenario-reasons">
         <summary>Why these choices point here</summary>
@@ -649,6 +672,7 @@
 
       <div class="canvas-learning-layout">
         <div>
+          <div id="ai-canvas-mode" class="ai-options" data-no-translate></div>
           <div class="canvas-zones" aria-label="Canvas perspectives">
             <div class="canvas-zone" data-canvas-zone="customer">Customer</div>
             <div class="canvas-zone" data-canvas-zone="offer">Offer</div>
@@ -694,6 +718,7 @@
               <strong>Revenue streams</strong>
             </button>
           </div>
+          <section id="ai-canvas" class="ai-section" aria-live="polite" data-no-translate hidden></section>
           <details id="canvas-calc" class="canvas-calc">
             <summary><strong>Run the numbers</strong> <span id="calc-question"></span></summary>
             <div class="calc-body">
@@ -746,7 +771,7 @@
               <label id="canvas-question-label" for="canvas-choice"></label>
               <select id="canvas-choice" aria-describedby="canvas-reason" data-no-translate></select>
               <p id="canvas-reason"></p>
-              <button class="studio-button" id="canvas-apply" type="button">Apply this choice in Bridge →</button>
+              <button class="studio-button" id="canvas-apply" type="button" data-no-translate>Apply this choice in Bridge →</button>
             </div>
           </div>
         </aside>
@@ -814,7 +839,7 @@
               <p id="pattern-org-lens">Often a Divisional Form or assembled hybrid: relationship units, project units, and a shared infrastructure platform.</p>
             </div>
             <div class="pattern-actions">
-              <button class="pattern-action" id="pattern-bridge-action" type="button">See which organization fits →</button>
+              <button class="pattern-action" id="pattern-bridge-action" type="button">Preview pattern scenario →</button>
               <button class="studio-button quiet" id="pattern-canvas" type="button">Try the numbers in Canvas →</button>
             </div>
           </div>
@@ -950,7 +975,7 @@
             </p>
             <div class="case-actions">
               <a class="case-link" href="https://www.ibm.com/annualreport/2021/" target="_blank" rel="noopener noreferrer">Read IBM’s official case source ↗</a>
-              <button class="case-bridge-action" type="button" data-case-bridge="unbundled">Open the case model →</button>
+              <button class="case-bridge-action" type="button" data-case-bridge="unbundled">Preview case scenario →</button>
             </div>
           </div>
         </article>
@@ -972,7 +997,7 @@
             </p>
             <div class="case-actions">
               <a class="case-link" href="https://www.aboutamazon.com/what-we-do" target="_blank" rel="noopener noreferrer">Read Amazon’s official case source ↗</a>
-              <button class="case-bridge-action" type="button" data-case-bridge="long_tail">Open the case model →</button>
+              <button class="case-bridge-action" type="button" data-case-bridge="long_tail">Preview case scenario →</button>
             </div>
           </div>
         </article>
@@ -994,7 +1019,7 @@
             </p>
             <div class="case-actions">
               <a class="case-link" href="https://developer.apple.com/app-store/" target="_blank" rel="noopener noreferrer">Read Apple’s official platform source ↗</a>
-              <button class="case-bridge-action" type="button" data-case-bridge="multi_sided">Open the case model →</button>
+              <button class="case-bridge-action" type="button" data-case-bridge="multi_sided">Preview case scenario →</button>
             </div>
           </div>
         </article>
@@ -1016,7 +1041,7 @@
             </p>
             <div class="case-actions">
               <a class="case-link" href="https://about.google/" target="_blank" rel="noopener noreferrer">Read Google’s official company source ↗</a>
-              <button class="case-bridge-action" type="button" data-case-bridge="free">Open the case model →</button>
+              <button class="case-bridge-action" type="button" data-case-bridge="free">Preview case scenario →</button>
             </div>
           </div>
         </article>
@@ -1038,7 +1063,7 @@
             </p>
             <div class="case-actions">
               <a class="case-link" href="https://www.pgconnectdevelop.com/" target="_blank" rel="noopener noreferrer">Read P&amp;G’s official program page ↗</a>
-              <button class="case-bridge-action" type="button" data-case-bridge="open">Open the case model →</button>
+              <button class="case-bridge-action" type="button" data-case-bridge="open">Preview case scenario →</button>
             </div>
           </div>
         </article>
@@ -1178,6 +1203,12 @@
           </div>
         </aside>
       </div>
+
+      <details id="ai-forces" class="ai-section" data-no-translate>
+        <summary></summary>
+        <div id="ai-profiles" class="ai-options"></div>
+        <div id="ai-tradeoff" aria-live="polite"></div>
+      </details>
     </section>
 
     <section class="view" id="view-transitions" role="tabpanel" aria-labelledby="tab-transitions" hidden>
@@ -1276,6 +1307,21 @@
           </aside>
         </div>
       </div>
+
+      <details id="ai-pilot" name="transition-decision" class="ai-section" data-no-translate>
+        <summary></summary>
+        <div id="ai-pilot-content"></div>
+      </details>
+
+      <details id="ai-recovery" name="transition-decision" class="ai-section" data-no-translate hidden>
+        <summary></summary>
+        <div id="ai-drill"></div>
+      </details>
+
+      <details id="ai-evolution" class="ai-section" data-no-translate>
+        <summary></summary>
+        <div class="evolution-body"></div>
+      </details>
 
       <div class="closing-note">
         <blockquote>Seek simplicity and distrust it.</blockquote>

@@ -6,6 +6,7 @@ import { canvasCharts } from './canvas-charts.js';
 import { followUp, reviewRoles } from '../data/canvas-review.js';
 import { organizationModels } from '../data/organization-models.js';
 import { ROLE_COLORS } from './organization-model-renderer.js';
+import { delegationReport } from './organization-impact.js';
 
 export function modelTitle(renderer) {
     const lens = renderer.lenses.querySelector('[aria-pressed="true"]').textContent;
@@ -108,7 +109,7 @@ function reportComparison(includeNumbers) {
 }
 
 // beforeprint is synchronous, so use the live canvas copy or a self-contained SVG.
-export function buildReport({ renderer, view, result }, { compare, includeNumbers }) {
+export function buildReport({ renderer, view, result, delegation }, { compare, includeNumbers, includeDelegation }) {
     const report = document.getElementById('scenario-report');
     const value = id => document.getElementById(id).textContent;
     const section = title => {
@@ -143,6 +144,18 @@ export function buildReport({ renderer, view, result }, { compare, includeNumber
     figure.append(renderer.capture(), legend);
     model.append(figure, element('p', renderer.content.captions[renderer.lens]), element('p', value('bridge-power')));
     section('Key risk').append(element('p', value('bridge-risk')));
+    if (includeDelegation && delegation) {
+        const { name, rows } = delegationReport(delegation);
+        const block = section(name);
+        block.className = 'report-delegation';
+        const table = document.createElement('table');
+        const head = table.createTHead(), body = table.createTBody();
+        rows.forEach((cells, i) => {
+            const row = (i ? body : head).insertRow();
+            cells.forEach((value, j) => row.append(element(i && j ? 'td' : 'th', value)));
+        });
+        block.append(table);
+    }
     const comparison = compare && reportComparison(includeNumbers);
     if (includeNumbers && result.calculation) {
         const [title] = calculationLines(result.calculation);

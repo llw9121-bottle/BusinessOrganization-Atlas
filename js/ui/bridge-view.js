@@ -2,8 +2,8 @@ import { createInspector, renderInspector } from "./model-inspector.js";
 import { initScenarioTools, updatePresentationButton } from './scenario-tools.js';
 import { forms } from "../data/forms.js";
 import { forces } from "../data/forces.js";
-import { loadPreset } from "./lab-view.js";
-import { openChapter } from "./navigation.js";
+import { locateForce } from "./lab-view.js";
+import { suspendDrill } from './ai-lenses.js';
 import { formLearning } from "../data/learning.js";
 import { modelProfiles } from "../data/model-profiles.js";
 import { bridgeGroups, bridgePresets, bridgeTensionRules, bridgeTrials } from "../data/bridge.js";
@@ -15,9 +15,10 @@ import { OrganizationModelRenderer } from "./organization-model-renderer.js";
 import { calculationLines, describeInputs } from './canvas-calculation.js';
 import { experimentSummary } from './canvas-experiments.js';
 import { renderReview, comparisonSummary } from './canvas-review.js';
+import { createTaskEditor } from './organization-impact.js';
+import { matchBridge } from '../data/bridge-match.js';
 
 const bridgeGroupOrder = ["customer", "value", "economics", "boundary"];
-const bridgeMatchForms = ["personal", "programmed", "professional", "project", "divisional", "community"];
 export const groupLabels = { customer: "Who do you serve?", value: "What must you excel at?", economics: "How is the work funded?", boundary: "Where does the work happen?" };
 let currentResult = null;
 let canvasCalculation = null;
@@ -25,6 +26,7 @@ let savedScenario = null;
 let previousScenario = null;
 let modelView = "primary";
 let modelRenderer = null;
+let taskEditor;
 let comparisonModels = [];
 const bridgeSelection = {
     customer: "multi_sided",
@@ -33,33 +35,8 @@ const bridgeSelection = {
     boundary: "open"
 };
 
-function matchingBridgePreset() {
-    return Object.entries(bridgePresets).find(([, preset]) =>
-        bridgeGroupOrder.every((group) => bridgeSelection[group] === preset.selection[group])
-    )?.[0] ?? null;
-}
-
 function selectedBridgeOption(group) {
     return bridgeGroups[group].options[bridgeSelection[group]];
-}
-
-function calculateBridgeMatches() {
-    const scores = Object.fromEntries(bridgeMatchForms.map((formKey) => [formKey, 0]));
-    bridgeGroupOrder.forEach((group) => {
-        const supports = selectedBridgeOption(group).supports || {};
-        Object.entries(supports).forEach(([formKey, value]) => {
-            if (scores[formKey] !== undefined) scores[formKey] += value;
-        });
-    });
-    const ordered = Object.entries(scores)
-        .sort((a, b) => b[1] - a[1] || bridgeMatchForms.indexOf(a[0]) - bridgeMatchForms.indexOf(b[0]))
-        .map(([formKey, value]) => ({ formKey, value }));
-    return {
-        ranked: ordered.slice(0, 3),
-        primary: ordered[0].formKey,
-        adjacent: ordered[1].formKey,
-        spread: ordered[0].value - ordered[1].value
-    };
 }
 
 function matchedBridgeTensions(presetKey, primary) {
@@ -285,16 +262,23 @@ function adjustmentAdvice(a, b, changes) {
     return `<section class="compare-advice"><h3>A → B · ${text('Organization design response')}</h3><dl>${rows.join('')}</dl></section>`;
 }
 
+function updateComparisonControls() {
+    const pinned = taskEditor?.pinned;
+    const hasBaseline = pinned || Boolean(savedScenario);
+    document.getElementById('scenario-comparison').hidden = !savedScenario || pinned;
+    document.querySelector('.comparison-baseline').hidden = !hasBaseline;
+    document.getElementById('baseline-name').textContent = pinned
+        ? `A · ${t('Delegation comparison')}`
+        : savedScenario ? `A · ${t('Saved scenario')}${labelSeparator()}${t(forms[savedScenario.primary].name)}` : '';
+    const compare = document.getElementById('bridge-compare');
+    compare.hidden = !hasBaseline;
+    compare.setAttribute('aria-controls', pinned ? 'task-comparison' : 'scenario-comparison');
+    document.getElementById('bridge-save').hidden = hasBaseline;
+}
+
 function renderScenarioComparison() {
     const panel = document.getElementById("scenario-comparison");
-    panel.hidden = !savedScenario;
-    document.querySelector('.comparison-baseline').hidden = !savedScenario;
-    if (savedScenario) {
-        document.getElementById('baseline-name').textContent =
-            `A · ${t('Saved scenario')}${labelSeparator()}${t(forms[savedScenario.primary].name)}`;
-    }
-    document.getElementById("bridge-compare").hidden = !savedScenario;
-    document.getElementById("bridge-save").hidden = Boolean(savedScenario);
+    updateComparisonControls();
     const changes = savedScenario && bridgeGroupOrder.filter(group => savedScenario.selection[group] !== bridgeSelection[group]);
     const numbersChanged = savedScenario && JSON.stringify(savedScenario.calculation) !== JSON.stringify(canvasCalculation);
     if (!changes?.length && !numbersChanged) {
@@ -318,6 +302,8 @@ function renderInspection() {
     });
     modelRenderer ??= createInspector(document.querySelector("#view-bridge .scenario-figure"));
     renderInspector(modelRenderer, key);
+    taskEditor ??= createTaskEditor(modelRenderer, updateComparisonControls);
+    taskEditor.showForm(key);
     renderReview(canvasCalculation, key);
     updatePresentationButton();
     const conclusion = t(formLearning[key].plain);
@@ -328,13 +314,13 @@ function renderInspection() {
     document.getElementById("bridge-power").textContent = t(form.power);
     document.getElementById("bridge-experiment").textContent = t(tension.response);
     document.getElementById("bridge-risk").textContent = t(tension.body ?? tension.tension);
-    document.getElementById("bridge-announcement").textContent = `${t(form.name)}${sentenceSeparator()}${t(tension.response)}`;
+    if (!taskEditor.active) document.getElementById("bridge-announcement").textContent = `${t(form.name)}${sentenceSeparator()}${t(tension.response)}`;
 }
 
 function renderChange() {
     const undo = document.getElementById("bridge-undo");
     undo.hidden = !previousScenario;
-    undo.textContent = t("Undo change");
+    undo.textContent = t(previousScenario?.hadTask ? 'Undo and restore assignments' : 'Undo change');
     const changed = previousScenario && bridgeGroupOrder.filter((group) =>
         previousScenario.selection[group] !== bridgeSelection[group]);
     const label = document.getElementById("bridge-change");
@@ -358,7 +344,8 @@ function renderChange() {
 }
 
 export function updateBridge() {
-    const activeBridgePreset = matchingBridgePreset();
+    const calculated = matchBridge(bridgeSelection);
+    const { presetKey: activeBridgePreset, primary, adjacent } = calculated;
     const presetSelect = document.getElementById("scenario-preset-select");
     presetSelect.value = activeBridgePreset ?? "";
     presetSelect.previousElementSibling.textContent = t(bridgePresets[activeBridgePreset]?.label ?? 'Custom scenario');
@@ -375,12 +362,9 @@ export function updateBridge() {
         document.getElementById(`bridge-link-${group}`).textContent = t(option.insight);
     });
 
-    const calculated = calculateBridgeMatches();
     const preset = bridgePresets[activeBridgePreset];
     document.querySelector('[data-model-view="primary"] span').textContent = getLanguage() === 'zh'
         ? t(preset ? 'Case recommendation' : 'Based on your choices') : t('Primary form');
-    const primary = preset?.primary ?? calculated.primary;
-    const adjacent = preset?.adjacent ?? calculated.adjacent;
     const profile = modelProfiles[primary];
     const strainsPrimary = bridgeGroupOrder.some((group) => selectedBridgeOption(group).strains?.includes(primary));
     const fitState = preset?.fitState ||
@@ -389,6 +373,7 @@ export function updateBridge() {
     currentResult = { primary, adjacent, presetKey: activeBridgePreset, selection: { ...bridgeSelection }, tension: tensions[0], summary: preset?.summary || profile.fit };
     currentResult.calculation = canvasCalculation;
     document.getElementById("bridge-primary").textContent = t(forms[primary].name);
+    document.dispatchEvent(new CustomEvent('atlas:result'));
     document.getElementById("bridge-adjacent").textContent = t(forms[adjacent].name);
     document.getElementById("bridge-fit-state").textContent = preset ? `${t("Case interpretation")} · ${t(fitState)}` : t(fitState);
     document.getElementById("bridge-fit-summary").textContent = t(currentResult.summary);
@@ -413,66 +398,95 @@ export function updateBridge() {
     applyStaticTranslations(document.getElementById("view-bridge"));
 }
 
-// Only direct edits create an undo step. Cases and lessons start a fresh scenario.
-function setScenario(selection, remember = false, view = 'primary', calculation = null) {
-    document.getElementById('case-disclaimer').hidden = true;
+function detachAssignments() {
+    const resumeDrill = suspendDrill();
+    const resumeEditor = taskEditor?.suspend();
+    return () => {
+        resumeEditor?.();
+        resumeDrill?.();
+    };
+}
+
+function setScenario(selection, remember = false, view = 'primary', calculation) {
     const changed = bridgeGroupOrder.some((group) => selection[group] !== bridgeSelection[group]);
-    if (remember && !changed && JSON.stringify(calculation) === JSON.stringify(canvasCalculation)) {
-        modelView = "primary";
-        renderInspection();
-        return;
-    }
-    previousScenario = remember ? currentResult : null;
+    if (calculation === undefined) calculation = remember && !changed ? canvasCalculation : null;
+    if (remember && !changed && JSON.stringify(calculation) === JSON.stringify(canvasCalculation)) return;
+    const disclaimer = document.getElementById('case-disclaimer');
+    previousScenario = remember ? { ...currentResult, view: modelView, caseVisible: !disclaimer.hidden,
+        hadTask: changed && taskEditor.active, resume: changed ? detachAssignments() : null } : null;
+    if (!remember) taskEditor?.close();
+    if (changed || !remember) disclaimer.hidden = true;
     canvasCalculation = calculation;
-    modelView = view;
+    if (changed || !remember) modelView = view;
     Object.assign(bridgeSelection, selection);
     updateBridge();
 }
 
-export function restoreScenario({ selection, view, calculation = null }) {
+export function restoreScenario({ selection, view, calculation = null, delegation }) {
+    document.dispatchEvent(new CustomEvent('atlas:before-restore'));
     setScenario(selection, false, view, calculation);
     document.dispatchEvent(new CustomEvent('atlas:restore-calculation', { detail: calculation }));
     modelRenderer.resetInspection();
+    if (delegation) taskEditor.restore(delegation);
 }
 
-export function applyBridgePreset(presetKey) {
-    setScenario(bridgePresets[presetKey].selection);
+// Keep the live editor and its histories out of the temporary example.
+export function suspendBridge() {
+    const result = currentResult, view = modelView, undo = previousScenario, baseline = savedScenario;
+    const disclaimer = document.getElementById('case-disclaimer');
+    const hidden = disclaimer.hidden;
+    const restoreInspection = modelRenderer.captureInspection();
+    const hadTask = taskEditor.active;
+    const resume = detachAssignments();
+    savedScenario = null;
+    return apply => {
+        savedScenario = baseline;
+        if (apply) {
+            previousScenario = { ...result, view, hadTask, resume: () => { restoreInspection(); resume(); }, caseVisible: !hidden };
+            updateBridge();
+            return;
+        }
+        setScenario(result.selection, false, view, result.calculation);
+        previousScenario = undo;
+        disclaimer.hidden = hidden;
+        updateBridge();
+        restoreInspection();
+        resume();
+    };
 }
 
-export function openCaseModel(presetKey) {
-    applyBridgePreset(presetKey);
-    document.getElementById('case-disclaimer').hidden = false;
+export function previewBridge({ preset, form, source }) {
+    setScenario(form ? modelProfiles[form].selection : bridgePresets[preset].selection);
+    document.getElementById('case-disclaimer').hidden = source !== 'cases';
     modelRenderer.resetInspection();
-    openChapter('bridge', document.querySelector('[data-model-view="primary"]'));
 }
 
-export function applyBridgeSelection(selection) {
-    setScenario(selection);
-}
-
-export function editBridgeChoice(group, value, calculation = null) {
+export function editBridgeChoice(group, value, calculation) {
     setScenario({ ...bridgeSelection, [group]: value }, true, 'primary', calculation);
 }
 
 export function initBridgeView() {
-    initScenarioTools(() => ({ result: currentResult, baseline: savedScenario, view: modelView, renderer: modelRenderer }), restoreScenario);
+    initScenarioTools(() => ({ result: currentResult, baseline: savedScenario, view: modelView,
+        renderer: modelRenderer, delegation: taskEditor?.snapshot() }), restoreScenario);
     const picker = document.getElementById("scenario-preset-select");
     for (const [key, preset] of Object.entries(bridgePresets)) {
         picker.add(new Option(preset.label, key));
     }
     picker.addEventListener("change", () => setScenario(bridgePresets[picker.value].selection, true));
     document.getElementById("bridge-save").addEventListener("click", () => {
+        if (taskEditor.active) return taskEditor.pin();
         savedScenario = currentResult;
         renderScenarioComparison();
         document.getElementById("bridge-compare").focus({ preventScroll: true });
         document.getElementById("bridge-announcement").textContent = t("Saved. Change one choice to see what follows.");
     });
     document.getElementById("bridge-compare").addEventListener("click", () => {
-        const panel = document.getElementById("scenario-comparison");
+        const panel = document.getElementById(taskEditor.pinned ? 'task-comparison' : 'scenario-comparison');
         panel.focus({ preventScroll: true });
         panel.scrollIntoView({ block: "start" });
     });
     document.getElementById("bridge-clear").addEventListener("click", () => {
+        if (taskEditor.pinned) return taskEditor.clear();
         savedScenario = null;
         renderScenarioComparison();
         document.getElementById("bridge-save").focus({ preventScroll: true });
@@ -482,8 +496,7 @@ export function initBridgeView() {
     });
     document.getElementById('bridge-open-forces').addEventListener('click', () => {
         const key = Object.keys(forces).find(key => forces[key].form === currentResult[modelView]);
-        loadPreset(forces[key].preset);
-        openChapter('forces', document.getElementById(`force-${key}`));
+        locateForce(key);
     });
     document.querySelectorAll("[data-model-view]").forEach((button) => {
         button.addEventListener("click", () => {
@@ -505,9 +518,21 @@ export function initBridgeView() {
     document.querySelectorAll("[data-bridge-preset]").forEach((button) => {
         button.addEventListener("click", () => setScenario(bridgePresets[button.dataset.bridgePreset].selection, true));
     });
-    document.getElementById("bridge-reset").addEventListener("click", () => setScenario(bridgePresets.multi_sided.selection, true));
+    document.getElementById('bridge-reset').addEventListener('click', () => {
+        setScenario(bridgePresets.multi_sided.selection, true, 'primary', null);
+        document.getElementById('case-disclaimer').hidden = true;
+    });
     document.getElementById("bridge-undo").addEventListener("click", () => {
-        setScenario(previousScenario.selection, false, 'primary', previousScenario.calculation);
-        document.querySelector('[data-model-view="primary"]').focus({ preventScroll: true });
+        const prior = previousScenario;
+        if (prior.resume) {
+            setScenario(prior.selection, false, prior.view, prior.calculation);
+            prior.resume();
+        } else {
+            previousScenario = null;
+            canvasCalculation = prior.calculation;
+            updateBridge();
+        }
+        document.getElementById('case-disclaimer').hidden = !prior.caseVisible;
+        document.querySelector(`[data-model-view="${modelView}"]`).focus({ preventScroll: true });
     });
 }

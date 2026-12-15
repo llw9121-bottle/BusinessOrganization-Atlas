@@ -10,7 +10,7 @@ const html = readFileSync(indexPath, "utf8");
 
 const EXPECTED_STYLESHEETS = [
     "fonts", "tokens", "base", "layout", "atlas", "forms", "lab", "bridge", "canvas",
-    "patterns", "design", "cases", "about", "transitions", "footer", "responsive", "overrides", "scenario-tools"
+    "patterns", "design", "cases", "about", "transitions", "footer", "responsive", "overrides", "scenario-tools", "ai-lenses"
 ].map((name) => `styles/${name}.css`);
 
 const EXPECTED_FONTS = [

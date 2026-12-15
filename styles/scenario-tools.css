@@ -131,6 +131,11 @@ body:has(.presenting, #tools-dialog[open]) { overflow: hidden; }
     #scenario-report section:not(:has(.compare-details)), figure, tr, dl > div { break-inside: avoid; }
     #scenario-report section:has(.compare-details) { break-before: page; }
     #scenario-report .scenario-matrix { font-size: 9pt; margin: 0; }
+    #scenario-report section.report-delegation { break-inside: auto; break-before: page; }
+    .report-delegation table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .report-delegation :is(th,td) { text-align: start; vertical-align: top; border-bottom: 1px solid var(--line); white-space: pre-line; }
+    .report-delegation th:first-child { width: 25%; }
+    .report-delegation thead { color: var(--teal); }
     #scenario-report :is(td,th) { padding: 1.6mm; font-size: 9pt; }
     #scenario-report thead { display: table-header-group; }
     #scenario-report tbody { display: table-row-group; }

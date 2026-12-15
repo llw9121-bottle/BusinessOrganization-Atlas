@@ -31,6 +31,10 @@ export function closeNavigation(returnFocus = false) {
     }
 }
 
+export function previewScenario(trigger, options) {
+    document.dispatchEvent(new CustomEvent('atlas:preview', { detail: { trigger, ...options } }));
+}
+
 export function openChapter(viewName, target) {
     showView(viewName);
     target.focus({ preventScroll: true });

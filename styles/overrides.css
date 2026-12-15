@@ -444,6 +444,9 @@ html[lang="zh-CN"] .view-header h2 { font-size: 3rem; }
 .lesson-context strong { display: block; font-size: .9375rem; margin-block: .1rem; }
 .lesson-context p { font-size: .8125rem; color: var(--ink-soft); max-width: 70ch; }
 .lesson-steps { display: flex; flex-wrap: wrap; gap: .25rem; }
+.lesson-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.lesson-actions .studio-button { white-space: normal; }
+#load-related-preset { margin-top: .35rem; font-size: .8125rem; }
 .lesson-steps button { display: flex; gap: .4rem; align-items: center; min-height: 44px; padding: .55rem .65rem; border: 0; border-radius: var(--radius-sm); background: transparent; font-size: .8125rem; cursor: pointer; }
 .lesson-steps button span { color: var(--muted); font-size: .6875rem; }
 .lesson-steps button[aria-current] { background: var(--surface); color: var(--accent-deep); box-shadow: var(--shadow-lift); }
@@ -622,9 +625,13 @@ summary { cursor: pointer; }
     .masthead-inner { gap: .5rem; grid-template-columns: minmax(0,1fr) auto auto; padding-block: .5rem; }
     .brand-seal { width: 34px; height: 34px; flex-basis: 34px; border-radius: var(--radius-sm); font-size: .6875rem; }
     .brand { gap: .6rem; width: auto; }
+    .brand-copy { min-width: 0; overflow-wrap: anywhere; }
     .brand-copy strong { font-size: .8125rem; }
     .brand-copy span { display: none; }
     .brand-copy strong { line-height: 1.35; }
+    @media (max-width: 360px) {
+        .brand-copy { display: none; }
+    }
     .github-link { width: 40px; height: 40px; }
     .language-picker select { min-width: 0; width: 90px; min-height: 40px; padding: .25rem; font-size: .75rem; }
     .nav-toggle { grid-column: 3; grid-row: 1; }
@@ -645,7 +652,8 @@ summary { cursor: pointer; }
     .lesson-steps { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .15rem; }
     .lesson-steps button { justify-content: center; padding-inline: .25rem; font-size: .75rem; }
     .lesson-steps button > span { display: none; }
-    .lesson-bar > .studio-button { padding: .3rem .5rem; min-height: 32px; margin-left: auto; }
+    .lesson-actions { width: 100%; }
+    .lesson-actions .studio-button { flex: 1 1 8rem; padding: .4rem .5rem; min-height: 44px; }
     .canvas-learning-layout { padding-top: 1.25rem; }
     .canvas-inspector { position: static; }
     .bmc-board { gap: .5rem; }

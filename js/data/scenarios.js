@@ -1,8 +1,12 @@
 import { bridgeGroups } from './bridge.js';
+import { matchBridge } from './bridge-match.js';
+import { activeRights, createDraft, matters, rights } from './organization-impact.js';
+import { organizationModels } from './organization-models.js';
 import { examples } from './canvas-math.js';
 import { cashTiming, experiment, experiments, initialAssumptions } from './canvas-experiments.js';
 
 const groups = Object.keys(bridgeGroups);
+const maxHashLength = 1536;
 
 // Never hydrate calculated results, storage metadata or arbitrary fields from a URL.
 function snapshot(selection, view) {
@@ -16,7 +20,7 @@ function snapshot(selection, view) {
     return { selection: choices, view };
 }
 
-// Rebuild just the known inputs. Results and role assignments are always recalculated.
+// Only inputs are persisted. Recompute results and risks on restore.
 function readCalculation(data) {
     const key = data?.key;
     if (typeof key !== 'string' || !Object.hasOwn(examples, key)) return null;
@@ -32,7 +36,51 @@ function readCalculation(data) {
     return { key, values };
 }
 
-export function scenarioLink(base, scenario, includeCalculation = false) {
+function readTask(data, forms) {
+    if (!data || !forms.includes(data.form) || typeof data.matter !== 'string' || !Object.hasOwn(matters, data.matter)
+        || !['manual', 'draft', 'confirm', 'auto'].includes(data.mode)
+        || !['unknown', 'same', 'other'].includes(data.reviewer) || !['unknown', 'failed'].includes(data.quality)
+        || !['pending', 'escalated', 'independent'].every(key => typeof data[key] === 'boolean')) return null;
+    const { form, mode, matter, pending, escalated, independent, reviewer, quality } = data;
+    const assignments = {};
+    for (const key of Object.keys(rights)) {
+        const role = data.assignments?.[key];
+        if (role !== '' && !organizationModels[form].roles.includes(role)) return null;
+        assignments[key] = role;
+    }
+    return { form, mode, matter, pending, escalated, independent, reviewer, quality, assignments };
+}
+
+// Version 1 uses scoped role indices (-1 means unassigned). Never send inactive
+// fields, other drafts, the baseline, archive names or translated descriptions.
+function shareTask(task) {
+    const { form, mode, matter, escalated, independent, assignments } = task;
+    const roles = organizationModels[form].roles;
+    const duties = Object.fromEntries(activeRights(mode).map(key => [key, roles.indexOf(assignments[key])]));
+    const data = { v: 1, form, mode, matter, escalated, independent, duties };
+    if (independent && assignments.execute && assignments.execute === assignments.review && task.reviewer !== 'unknown') data.reviewer = task.reviewer;
+    if (mode !== 'manual' && task.quality === 'failed') data.quality = 'failed';
+    return data;
+}
+
+function readSharedTask(data, form) {
+    if (data?.v !== 1 || data.form !== form || !data.duties) return null;
+    const draft = createDraft(form, data.mode, data.matter);
+    const roles = organizationModels[form].roles;
+    for (const key of activeRights(data.mode)) {
+        const index = data.duties[key];
+        if (!Number.isInteger(index) || index < -1 || index >= roles.length) return null;
+        draft.assignments[key] = roles[index] ?? '';
+    }
+    const task = readTask({ ...draft, ...data, assignments: draft.assignments }, [form]);
+    if (!task || task.pending) return null;
+    const canonical = shareTask(task);
+    if (Object.keys(data).length !== Object.keys(canonical).length || Object.keys(data.duties).length !== Object.keys(canonical.duties).length
+        || Object.keys(canonical).some(key => key !== 'duties' && data[key] !== canonical[key])) return null;
+    return task;
+}
+
+export function scenarioLink(base, scenario, includeCalculation = false, includeDelegation = false) {
     const { selection, view } = snapshot(scenario.selection, scenario.view);
     const url = new URL(base);
     url.search = '';
@@ -43,19 +91,33 @@ export function scenarioLink(base, scenario, includeCalculation = false) {
         if (calculation.values.prepaid) calculation.values.days = 0;
         params.set('calc', JSON.stringify(calculation));
     }
+    if (includeDelegation) {
+        const task = readTask(scenario.delegation?.current, [matchBridge(selection)[view]]);
+        if (!task || task.pending) throw new TypeError('Unconfirmed delegation');
+        params.set('task', JSON.stringify(shareTask(task)));
+    }
     url.hash = `bridge?${params}`;
+    if (url.hash.length > maxHashLength) throw new RangeError('Scenario link too long');
     return url.href;
 }
 
 export function parseScenario(hash) {
-    if (!hash.startsWith('#bridge?') || hash.length > 1536) return null;
+    if (!hash.startsWith('#bridge?') || hash.length > maxHashLength) return null;
     const params = new URLSearchParams(hash.slice('#bridge?'.length));
-    if ([...params].length !== groups.length + 1 + Number(params.has('calc'))) return null;
+    if ([...params].length !== groups.length + 1 + Number(params.has('calc')) + Number(params.has('task'))) return null;
     const scenario = snapshot(Object.fromEntries(params), params.get('view'));
-    if (!scenario || !params.has('calc')) return scenario;
+    if (!scenario) return null;
     try {
-        const calculation = readCalculation(JSON.parse(params.get('calc')));
-        return calculation ? { ...scenario, calculation } : null;
+        if (params.has('calc')) {
+            scenario.calculation = readCalculation(JSON.parse(params.get('calc')));
+            if (!scenario.calculation) return null;
+        }
+        if (params.has('task')) {
+            const current = readSharedTask(JSON.parse(params.get('task')), matchBridge(scenario.selection)[scenario.view]);
+            if (!current) return null;
+            scenario.delegation = { current };
+        }
+        return scenario;
     } catch { return null; }
 }
 
@@ -70,6 +132,12 @@ export function readArchive(json) {
         if (!scenario) continue;
         const calculation = readCalculation(record.calculation);
         if (calculation) scenario.calculation = calculation;
+        if (record.delegation) {
+            const match = matchBridge(scenario.selection);
+            const current = readTask(record.delegation.current, [match[scenario.view]]);
+            const baseline = readTask(record.delegation.baseline, [match.primary, match.adjacent]);
+            if (current) scenario.delegation = baseline ? { current, baseline } : { current };
+        }
         valid.push({ ...scenario, name: record.name });
     }
     return valid;

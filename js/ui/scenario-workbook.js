@@ -1,4 +1,5 @@
 import { workbook } from '../core/workbook.js';
+import { delegationReport } from './organization-impact.js';
 import { t } from '../i18n/i18n.js';
 import { bridgeGroups } from '../data/bridge.js';
 import { forms } from '../data/forms.js';
@@ -61,7 +62,7 @@ function estimateSheet({ key, values }, prefix) {
     return { name: prefix + t('Business assumptions'), widths: [58, 36], rows };
 }
 
-export function scenarioWorkbook({ result, baseline, view }, { compare, includeNumbers }) {
+export function scenarioWorkbook({ result, baseline, view, delegation }, { compare, includeNumbers, includeDelegation }) {
     const scenarios = compare ? [baseline, result] : [result];
     const headings = compare ? [`A · ${t('Saved scenario')}`, `B · ${t('Current scenario')}`] : [t('Current scenario')];
     const rows = [[t('Scenario report'), ...headings]];
@@ -80,6 +81,7 @@ export function scenarioWorkbook({ result, baseline, view }, { compare, includeN
     add('Key risk', s => t(form(s) === s.primary ? s.tension.body : modelProfiles[form(s)].tension));
     add('Management focus', s => t(form(s) === s.primary ? s.tension.response : modelProfiles[form(s)].response));
     const sheets = [{ name: t('Scenario report'), widths: compare ? [30, 54, 54] : [32, 78], rows }];
+    if (includeDelegation && delegation) sheets.push(delegationReport(delegation));
     if (includeNumbers && scenarios.some(s => s.calculation)) {
         add('Suggested lead', s => s.calculation ? t(organizationModels[form(s)].roles[reviewRoles[form(s)][0]]) : '');
         add('Work with', s => s.calculation ? t(organizationModels[form(s)].roles[reviewRoles[form(s)][1]]) : '');

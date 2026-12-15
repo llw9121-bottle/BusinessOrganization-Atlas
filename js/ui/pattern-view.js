@@ -1,7 +1,6 @@
 import { businessModelPatterns } from "../data/patterns.js";
 import { applyStaticTranslations, t } from "../i18n/i18n.js";
-import { applyBridgePreset } from "./bridge-view.js";
-import { showView } from "./navigation.js";
+import { previewScenario } from './navigation.js';
 import { openCanvasCalculation } from './canvas-view.js';
 
 let activePattern = "unbundled";
@@ -32,8 +31,8 @@ export function initPatternView() {
         button.addEventListener("click", () => updatePattern(button.dataset.pattern));
     });
 
-    document.getElementById("pattern-bridge-action").addEventListener("click", () => {
-        applyBridgePreset(businessModelPatterns[activePattern].bridgePreset);
-        showView("bridge");
+    document.getElementById("pattern-bridge-action").addEventListener("click", ({ currentTarget }) => {
+        const pattern = businessModelPatterns[activePattern];
+        previewScenario(currentTarget, { source: 'patterns', preset: pattern.bridgePreset, title: pattern.title });
     });
 }

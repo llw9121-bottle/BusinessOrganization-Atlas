@@ -1,4 +1,6 @@
 import { forces, presets, transitionSignal } from "../data/forces.js";
+import { renderGovernance, setForceTarget } from './ai-lenses.js';
+import { openChapter } from './navigation.js';
 import { routes } from "../data/routes.js";
 import { showTransition, clearTransition, describeSignal } from "./transitions-view.js";
 import { forms } from "../data/forms.js";
@@ -10,13 +12,43 @@ import { escapeHtml, structureSvg } from "../core/html.js";
 const sliderKeys = Object.keys(forces);
 let activePreset = "founding";
 let signal = null;
+let located = null;
+const loadButton = document.createElement('button');
+loadButton.id = 'load-related-preset';
+loadButton.className = 'studio-button quiet';
+loadButton.type = 'button';
+loadButton.setAttribute('data-no-translate', '');
+loadButton.onclick = () => loadPreset(forces[located].preset);
+
+function showRelatedPreset(key) {
+    located = key;
+    if (!key) return loadButton.remove();
+    const preset = document.querySelector(`[data-preset="${forces[key].preset}"]`);
+    loadButton.textContent = t('Load preset: {name}').replace('{name}', preset.textContent);
+    document.getElementById(`force-${key}`).after(loadButton);
+}
+
+export function locateForce(key) {
+    showRelatedPreset(key);
+    openChapter('forces', document.getElementById(`force-${key}`));
+}
+
+export function suspendLab() {
+    const controls = sliderKeys.map(key => document.getElementById(`force-${key}`));
+    const values = controls.map(control => control.value);
+    const preset = activePreset, related = located;
+    return () => {
+        controls.forEach((control, i) => control.value = values[i]);
+        showRelatedPreset(related);
+        updateLab(preset);
+    };
+}
 
 function lowerInitial(text) {
     return text ? text.charAt(0).toLocaleLowerCase() + text.slice(1) : text;
 }
 
 function updateLab(sourcePreset = null) {
-    const language = getLanguage();
     const values = {};
     sliderKeys.forEach((key) => {
         const slider = document.querySelector(`[data-force-slider="${key}"]`);
@@ -24,17 +56,41 @@ function updateLab(sourcePreset = null) {
         document.getElementById(`value-${key}`).textContent = slider.value;
     });
 
-    const dominantKey = sliderKeys.reduce((best, key) => values[key] > values[best] ? key : best, sliderKeys[0]);
+    const max = Math.max(...Object.values(values));
+    const leaders = sliderKeys.filter(key => values[key] === max);
+    const dominantKey = leaders.length === 1 ? leaders[0] : null;
     const force = forces[dominantKey];
-    const form = forms[force.form];
     signal = transitionSignal(values);
     document.getElementById('lab-route').hidden = !signal;
     document.getElementById('lab-signal').textContent = signal
         ? `${describeSignal(signal)} → ${t(routes[force.route].title)}`
         : t('No clear imbalance. No transition suggested.');
 
-    document.getElementById("lab-title").textContent = t(form.name);
-    document.getElementById("mobile-lab-title").textContent = t(form.name);
+    const title = force ? t(forms[force.form].name) : t('No single leading force');
+    document.getElementById('lab-title').textContent = title;
+    document.getElementById('mobile-lab-title').textContent = title;
+    for (const el of document.querySelectorAll('#lab-diagram, .lab-meta, #lab-anchor-copy, #mobile-lab-anchor')) el.hidden = !force;
+    setForceTarget(force?.form);
+    if (force) renderLeader(force);
+    else {
+        document.getElementById('lab-summary').textContent = `${max} · ${leaders.map(key => t(forces[key].name)).join(' / ')}`;
+        for (const id of ['lab-diagram', 'lab-dominant', 'lab-anchor', 'lab-anchor-copy', 'mobile-lab-anchor']) document.getElementById(id).replaceChildren();
+    }
+    const anchorKey = force && sliderKeys.find(key => forces[key].name === force.anchor);
+    renderForceDiagram(values, dominantKey, anchorKey);
+    for (const control of document.querySelectorAll('[data-force-control]')) {
+        control.classList.toggle('is-dominant', control.dataset.forceControl === dominantKey);
+    }
+    activePreset = sourcePreset;
+    for (const button of document.querySelectorAll('[data-preset]')) {
+        button.setAttribute('aria-pressed', String(button.dataset.preset === sourcePreset));
+    }
+    applyStaticTranslations(document.getElementById('view-forces'));
+}
+
+function renderLeader(force) {
+    const language = getLanguage();
+    const form = forms[force.form];
     const forceDetail = language === "zh" ? t(force.description) : lowerInitial(t(force.description));
     const separator = language === "zh" || language === "ja" ? "：" : language === "fr" ? " : " : ": ";
     const spacer = language === "zh" || language === "ja" ? "" : " ";
@@ -48,25 +104,6 @@ function updateLab(sourcePreset = null) {
         `<strong>${escapeHtml(t("Containment"))}</strong><br>${escapeHtml(t(force.containment))}`;
     document.getElementById("lab-diagram").innerHTML =
         structureSvg(form.diagram, t(`${form.name} structural signature`), t(formLearning[force.form].diagram));
-    const anchorKey = sliderKeys.find((key) => forces[key].name === force.anchor) || dominantKey;
-    renderForceDiagram(values, dominantKey, anchorKey);
-
-    document.querySelectorAll("[data-force-control]").forEach((control) => {
-        control.classList.toggle("is-dominant", control.dataset.forceControl === dominantKey);
-    });
-
-    if (sourcePreset !== null) {
-        activePreset = sourcePreset;
-        document.querySelectorAll("[data-preset]").forEach((button) => {
-            button.setAttribute("aria-pressed", String(button.dataset.preset === sourcePreset));
-        });
-    } else {
-        activePreset = null;
-        document.querySelectorAll("[data-preset]").forEach((button) => {
-            button.setAttribute("aria-pressed", "false");
-        });
-    }
-    applyStaticTranslations(document.getElementById("view-forces"));
 }
 
 function forceVectorSvg(values, dominantKey, anchorKey) {
@@ -115,6 +152,8 @@ function renderForceDiagram(values, dominantKey, anchorKey) {
 
 export function renderLabView() {
     updateLab(activePreset);
+    showRelatedPreset(located);
+    renderGovernance();
 }
 
 export function loadPreset(key) {

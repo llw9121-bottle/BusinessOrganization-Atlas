@@ -3,9 +3,9 @@ import { formLearning } from "../data/learning.js";
 import { modelProfiles } from "../data/model-profiles.js";
 import { applyStaticTranslations, getLanguage, t } from "../i18n/i18n.js";
 import { escapeHtml, structureSvg } from "../core/html.js";
-import { applyBridgeSelection } from "./bridge-view.js";
-import { showView } from "./navigation.js";
+import { previewScenario } from './navigation.js';
 import { createInspector, renderInspector } from "./model-inspector.js";
+import { markFormRoles, renderFormLens } from './ai-lenses.js';
 
 let activeFormDetail = "personal";
 const chineseBookNames = {
@@ -13,6 +13,7 @@ const chineseBookNames = {
     project: '项目先锋型组织', divisional: '事业部制组织', community: '社群型组织', political: '政治角斗场'
 };
 let inspector;
+let restoreInspection;
 const signature = document.getElementById('detail-diagram');
 // Capture untranslated controls before Bridge attaches its canvas and node data.
 const figure = document.querySelector('#view-bridge .scenario-figure').cloneNode(true);
@@ -37,6 +38,9 @@ function renderDetailModel() {
         inspector = createInspector(figure);
     }
     renderInspector(inspector, activeFormDetail);
+    restoreInspection?.();
+    restoreInspection = null;
+    markFormRoles(activeFormDetail);
 }
 
 function updateFormDetail(formKey) {
@@ -56,6 +60,7 @@ function updateFormDetail(formKey) {
     document.getElementById("detail-plain").textContent = t(formLearning[formKey].plain);
     document.getElementById("detail-lead").textContent = t(form.summary);
     renderDetailModel();
+    renderFormLens(formKey);
     document.getElementById("detail-dominant").textContent = t(form.dominant);
     document.getElementById("detail-anchor").textContent = t(form.anchor);
     document.getElementById("detail-balance").textContent = t(form.balance);
@@ -79,7 +84,23 @@ function updateFormDetail(formKey) {
     applyStaticTranslations(document.getElementById("view-forms"));
 }
 
+export function suspendForms() {
+    const key = activeFormDetail;
+    const comparison = document.getElementById('form-comparison');
+    const expanded = comparison.open;
+    const picks = ['a', 'b'].map(side => document.getElementById(`compare-form-${side}`).value);
+    const resume = restoreInspection ?? inspector?.captureInspection();
+    restoreInspection = null;
+    return () => {
+        restoreInspection = key === 'political' ? null : resume;
+        updateFormDetail(key);
+        compareForms(...picks);
+        comparison.open = expanded;
+    };
+}
+
 export function inspectForm(formKey) {
+    if (formKey !== activeFormDetail) restoreInspection = null;
     if (forms[formKey]) updateFormDetail(formKey);
 }
 
@@ -121,9 +142,7 @@ export function initFormDetail() {
         button.addEventListener("click", () => updateFormDetail(button.dataset.formIndex));
     });
 
-    document.getElementById("mirror-explore").addEventListener("click", () => {
-        const profile = modelProfiles[activeFormDetail];
-        applyBridgeSelection(profile.selection);
-        showView("bridge");
+    document.getElementById("mirror-explore").addEventListener("click", ({ currentTarget }) => {
+        previewScenario(currentTarget, { source: 'forms', form: activeFormDetail });
     });
 }

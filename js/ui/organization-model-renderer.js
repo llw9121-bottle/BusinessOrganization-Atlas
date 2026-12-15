@@ -244,6 +244,21 @@ export class OrganizationModelRenderer {
         this.requestDraw();
     }
 
+    captureInspection() {
+        const { lens, selected, activeRole, zoom, autoRotate } = this;
+        const rotation = { ...this.rotation };
+        return () => {
+            Object.assign(this, { lens, selected, activeRole, autoRotate, hovered: null });
+            this.lenses.querySelectorAll('[data-lens]').forEach(button => {
+                button.setAttribute('aria-pressed', String(button.dataset.lens === lens));
+            });
+            this.tools?.querySelector('[data-model-action="rotate"]')?.setAttribute('aria-pressed', String(autoRotate));
+            this.tools?.classList.toggle('is-rotating', autoRotate);
+            this.setView(zoom, rotation);
+            this.updateRole();
+        };
+    }
+
     resetInspection() {
         this.resetView();
         this.lens = 'structure';
@@ -342,6 +357,7 @@ export class OrganizationModelRenderer {
         else this.caption.textContent = role === null ? captions[this.lens] : description[role];
         if (role !== null && this.lens !== 'structure') this.caption.append(` ${captions[this.lens]}`);
         if (this.isFallback) this.caption.append(` · ${fallbackCaption}`);
+        this.onInspect?.(this.modelKey, role, this.lens);
     }
 
     updateRole() {

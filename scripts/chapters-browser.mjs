@@ -74,7 +74,12 @@ async function checkForces() {
             }
         }
         await page.click(`[data-model-view="${side}"]`);
+        const before = await values();
         await page.click('#bridge-open-forces');
+        assert.deepEqual(await values(), before);
+        const target = Object.keys(forces).find(k => forces[k].preset === profile);
+        assert.equal(await page.evaluate(() => document.activeElement.id), `force-${target}`);
+        await page.press('#load-related-preset', 'Enter');
         assert.equal(await page.textContent('#lab-title'), forms[key ? bridgePresets[key][side] : 'personal'].name);
         assert.deepEqual(await values(), presets[profile]);
         await page.press('#force-conflict', 'End');
@@ -104,12 +109,16 @@ async function checkRoutes() {
         await page.click('#tab-forces');
     }
     await page.click('[data-preset="balanced"]');
+    assert.equal(await page.textContent('#lab-title'), 'No single leading force');
+    assert.ok(await page.isHidden('#lab-diagram'));
     assert.ok(await button.isHidden());
     await page.click('#tab-transitions');
     assert.ok(await page.isHidden('#route-signal'));
     await page.click('#tab-forces');
     await page.press('#force-efficiency', 'End');
     await page.press('#force-proficiency', 'End');
+    assert.equal(await page.textContent('#lab-title'), 'No single leading force');
+    assert.ok((await page.textContent('#lab-summary')).includes(forces.proficiency.name));
     assert.ok(await button.isHidden());
     await page.close();
 }
@@ -123,7 +132,7 @@ async function checkCases(fallback) {
         const article = page.locator(`.case-entry:has([data-case-bridge="${key}"])`);
         assert.equal(await article.locator('.case-passage strong').count(), 1);
         assert.match(await article.locator('.case-bridge strong').innerText(), /interpretation/i);
-        await article.locator('button').press('Enter');
+        await article.locator('[data-case-bridge]').press('Enter');
         assert.equal(await page.inputValue('#scenario-preset-select'), key);
         assert.ok(await page.locator('[data-model-view="primary"]:focus[aria-pressed="true"]').count());
         const model = page.locator(fallback ? '#bridge-diagram svg' : '#bridge-diagram canvas');

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { bridgeGroups } from '../js/data/bridge.js';
+import { matchBridge } from '../js/data/bridge-match.js';
+import { createDraft, matters, inspectTask } from '../js/data/organization-impact.js';
 import { parseScenario, scenarioLink, readArchive } from '../js/data/scenarios.js';
 import { examples } from '../js/data/canvas-math.js';
 import { initialAssumptions } from '../js/data/canvas-experiments.js';
@@ -19,6 +21,11 @@ function check(selection, groups) {
         assert.equal(link.pathname, '/atlas/');
         assert.ok(!link.href.includes('private'));
         assert.deepEqual(parseScenario(link.hash), snapshot);
+        const form = matchBridge(selection)[view];
+        const current = createDraft(form, ['manual','draft','confirm','auto'][count % 4], Object.keys(matters)[count % 5]);
+        current.escalated = Boolean(count % 2);
+        const shared = new URL(scenarioLink(base, { ...snapshot, delegation: { current } }, false, true));
+        assert.deepEqual(parseScenario(shared.hash), { ...snapshot, delegation: { current } });
         count++;
     }
 }
@@ -29,9 +36,41 @@ for (const hash of ['#bridge', '#bridge?view=primary', valid + '&value=expertise
     assert.equal(parseScenario(hash), null);
 }
 const item = { ...parseScenario(valid), name: 'A' };
+const { primary, adjacent } = matchBridge(item.selection);
+const baseline = createDraft(primary);
+const current = createDraft(adjacent, 'auto', 'complaint');
+current.assignments.pause = '';
+current.assignments.approve = '';
+current.assignments.review = current.assignments.execute;
+current.escalated = true;
+current.quality = 'failed';
+const delegation = { current, baseline };
+const saved = { ...item, delegation };
+assert.deepEqual(readArchive(JSON.stringify([saved])), [saved]);
+assert.equal(new URL(scenarioLink(base, saved)).hash, valid);
+const taskHash = new URL(scenarioLink(base, saved, false, true)).hash;
+const restored = parseScenario(taskHash).delegation;
+assert.equal(restored.baseline, undefined);
+assert.deepEqual(inspectTask(restored.current), inspectTask(current));
+assert.equal(restored.current.assignments.approve, createDraft(adjacent).assignments.approve);
+const task = JSON.parse(new URLSearchParams(taskHash.split('?')[1]).get('task'));
+assert.ok(!('reviewer' in task) && !('approve' in task.duties));
+for (const bad of [{ form: primary }, { v: 2 }, { matter: 'constructor' }, { mode: 'other' }, { independent: 1 },
+    { pending: true }, { baseline }, { duties: { ...task.duties, pause: 3 } }, { duties: { ...task.duties, approve: 0 } }]) {
+    assert.equal(parseScenario(valid + '&task=' + encodeURIComponent(JSON.stringify({ ...task, ...bad }))), null);
+}
+assert.equal(parseScenario(taskHash + '&task=bad'), null);
+assert.equal(parseScenario(taskHash.padEnd(1537, ' ')), null);
+const pending = { ...saved, delegation: { current: { ...current, pending: true } } };
+assert.deepEqual(readArchive(JSON.stringify([pending])), [pending]);
+assert.throws(() => scenarioLink(base, pending, false, true), TypeError);
+const corrupt = { ...current, assignments: { ...current.assignments, owner: 'personal name' } };
+assert.deepEqual(readArchive(JSON.stringify([{ ...item, delegation: { current: corrupt } }])), [item]);
 for (const [key, example] of Object.entries(examples)) {
     const calculation = { key, values: { ...example.values, ...initialAssumptions(key) } };
     const record = { ...item, calculation };
+    const combined = new URL(scenarioLink(base, { ...saved, calculation }, true, true));
+    assert.deepEqual(parseScenario(combined.hash), { ...parseScenario(valid), calculation, delegation: restored });
     assert.deepEqual(readArchive(JSON.stringify([record])), [record]);
     assert.equal(new URL(scenarioLink(base, record)).hash, valid);
     const link = new URL(scenarioLink(base, record, true));

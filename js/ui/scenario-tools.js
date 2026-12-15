@@ -1,4 +1,5 @@
 import { readArchive, scenarioLink } from '../data/scenarios.js';
+import { matters } from '../data/organization-impact.js';
 import { bridgePresets } from '../data/bridge.js';
 import { t } from '../i18n/i18n.js';
 import { buildReport, downloadFile, downloadModel, modelTitle } from './scenario-export.js';
@@ -76,7 +77,8 @@ function initArchive(snapshot, restore) {
     const list = byId('archive-list');
     let records = [];
     function storageError(source) {
-        status('tools-status', [t(source), t('Copy the link to keep this scenario.')].join(' '), true);
+        const fallback = snapshot().delegation ? 'Export a report to keep the delegation.' : 'Copy the link to keep this scenario.';
+        status('tools-status', [t(source), t(fallback)].join(' '), true);
     }
     function persist(next) {
         try {
@@ -107,10 +109,14 @@ function initArchive(snapshot, restore) {
             const row = document.createElement('li');
             const label = document.createElement('span');
             label.textContent = record.calculation ? `${record.name} · ${t('Business assumptions')}` : record.name;
+            if (record.delegation) {
+                const { current, baseline } = record.delegation;
+                label.textContent += ` · ${t(matters[current.matter].name)}${baseline ? ' · A/B' : ''}`;
+            }
             row.append(label, action('Restore', 'restore-icon', record, () => {
                 dialog.close();
                 restore(record);
-                document.querySelector(`[data-model-view="${record.view}"]`).focus();
+                document.querySelector(record.delegation ? '#task-matter' : `[data-model-view="${record.view}"]`).focus();
             }), action('Delete', 'delete-icon', record, () => {
                 if (!confirm(`${t('Delete saved scenario?')}\n${record.name}`)) return;
                 persist(records.filter(item => item !== record));
@@ -157,40 +163,57 @@ export function initScenarioTools(current, restore) {
     const link = byId('share-link');
     const share = byId('share-estimate');
     const archive = byId('archive-estimate');
+    const shareTask = byId('share-delegation');
+    const archiveTask = byId('archive-delegation');
+    const reportTask = byId('include-delegation');
+    const hasBusinessComparison = () => Boolean(document.querySelector('#scenario-comparison:not([hidden]) .scenario-matrix'));
     const options = () => ({
-        compare: byId('include-comparison').checked && Boolean(document.querySelector('#scenario-comparison .scenario-matrix')),
-        includeNumbers: byId('include-estimate').checked
+        compare: byId('include-comparison').checked && hasBusinessComparison(),
+        includeNumbers: byId('include-estimate').checked,
+        includeDelegation: reportTask.checked
     });
     const refreshOptions = () => {
         const { result, baseline } = current();
         byId('estimate-option').hidden = !(result.calculation || (options().compare && baseline?.calculation));
     };
-    const snapshot = include => {
-        const { result, view } = current();
+    const snapshot = (include, withTask) => {
+        const { result, view, delegation } = current();
         const data = { selection: result.selection, view };
+        if (withTask && delegation) data.delegation = delegation;
         if (include && result.calculation) data.calculation = result.calculation;
         return data;
     };
     const refreshLink = () => {
-        link.value = scenarioLink(location.href, snapshot(share.checked), share.checked);
-        status('share-status', '');
+        try {
+            link.value = scenarioLink(location.href, snapshot(share.checked, shareTask.checked), share.checked, shareTask.checked);
+            status('share-status', '');
+        } catch (error) {
+            link.value = '';
+            status('share-status', error instanceof RangeError ? 'Link too long. Export a report instead.' : 'Confirm roles for this form before sharing the delegation.', true);
+        }
+        byId('share-copy').disabled = !link.value;
     };
     share.addEventListener('change', refreshLink);
+    shareTask.addEventListener('change', refreshLink);
     byId('include-comparison').addEventListener('change', refreshOptions);
-    const loadArchive = initArchive(() => snapshot(archive.checked), restore);
+    const loadArchive = initArchive(() => snapshot(archive.checked, archiveTask.checked), restore);
     byId('scenario-tools').addEventListener('click', () => {
-        const { result, renderer } = current();
-        dialog.querySelectorAll('.tool-status').forEach(message => status(message.id, ''));
+        const { result, renderer, delegation } = current();
+        dialog.querySelectorAll('.tool-status[role="status"]').forEach(message => status(message.id, ''));
         byId('archive-name').removeAttribute('aria-invalid');
         byId('export-title').textContent = modelTitle(renderer);
-        byId('comparison-option').hidden = !document.querySelector('#scenario-comparison .scenario-matrix');
+        byId('comparison-option').hidden = !hasBusinessComparison();
+        for (const field of [shareTask, archiveTask, reportTask]) field.parentElement.hidden = !delegation;
+        shareTask.checked = false;
+        shareTask.disabled = Boolean(delegation?.current.pending);
+        byId('share-pending').hidden = !shareTask.disabled;
         share.parentElement.hidden = archive.parentElement.hidden = !result.calculation;
         share.checked = false;
         refreshLink();
         refreshOptions();
         byId('archive-name').value = `${t(bridgePresets[result.presetKey]?.label || 'Custom scenario')} · ${renderer.content.label}`.slice(0, 80);
         loadArchive();
-        archive.disabled = byId('archive-save').disabled;
+        archiveTask.disabled = archive.disabled = byId('archive-save').disabled;
         dialog.showModal();
     });
     byId('tools-close').addEventListener('click', () => dialog.close());

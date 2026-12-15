@@ -57,7 +57,7 @@ async function checkTools() {
     await page.click('#model-in');
     const before = await canvas.screenshot();
     await page.click('#model-present');
-    await page.waitForFunction(() => document.fullscreenElement);
+    await page.waitForFunction(() => document.fullscreenElement?.classList.contains('presenting'));
     assert.ok(await page.isHidden('#model-picker'));
     await page.click('#model-details');
     assert.ok(await page.isVisible('#model-unit'));
@@ -65,7 +65,7 @@ async function checkTools() {
     assert.ok(await page.isHidden('#model-forces'));
     assert.ok((await modelPixels(page)).colored > 200);
     await page.click('#model-present');
-    await page.waitForFunction(() => !document.fullscreenElement);
+    await page.waitForFunction(() => !document.fullscreenElement && !document.querySelector('.scenario-stage.presenting'));
     assert.ok(before.equals(await canvas.screenshot()), 'Camera or highlight changed after fullscreen');
     assert.equal(await page.getAttribute('#model-roles button:nth-child(2)', 'aria-pressed'), 'true');
     await page.click('#scenario-tools');
@@ -243,6 +243,95 @@ async function checkEstimates() {
     await recipient.close();
 }
 
+async function checkDelegation() {
+    const page = await open();
+    await page.goto(url + '#bridge');
+    await page.click('#task-toggle');
+    await page.selectOption('#task-matter', 'complaint');
+    await page.click('#task-pin');
+    await page.click('#task-mode-auto');
+    await page.click('#task-event');
+    await page.click('#task-absence');
+    await page.click('#task-quality');
+    await page.click('#task-editor summary');
+    await page.selectOption('#task-review', await page.inputValue('#task-execute'));
+    const comparison = await page.innerText('#task-comparison');
+    await page.press('#task-tools', 'Enter');
+    assert.ok(await page.isHidden('#archive-estimate'));
+    assert.ok(await page.isChecked('#archive-delegation'));
+    await page.fill('#archive-name', 'private');
+    await page.click('#archive-save');
+    assert.match(await page.innerText('#archive-list'), /Complaints and disputes · A\/B/);
+    assert.doesNotMatch(await page.inputValue('#share-link'), /task=|calc=/);
+    await page.check('#share-delegation');
+    const link = await page.inputValue('#share-link');
+    assert.match(link, /task=/);
+    assert.doesNotMatch(decodeURIComponent(link), /private|baseline|calc=|Manual/);
+    const sheets = await workbookSheets(page);
+    assert.equal(sheets.length, 2);
+    const evidence = ['A · Manual', 'B · AI acts within rules', 'Compensation is requested', 'Errors can spread', 'Verification failed', 'Not confirmed', 'Moved away'];
+    for (const text of evidence) assert.ok(sheets[1].includes(text), text);
+    await page.evaluate(() => { window.print = () => window.dispatchEvent(new Event('beforeprint')); });
+    await page.click('#export-report');
+    const report = page.locator('#scenario-report .report-delegation');
+    for (const text of evidence) assert.ok((await report.textContent()).includes(text), text);
+    assert.ok((await page.pdf({ format: 'A4' })).length > 10000);
+    await page.reload();
+    await page.click('#scenario-tools');
+    assert.ok(await page.isHidden('#include-delegation'));
+    await page.locator('#archive-list button').first().click();
+    assert.equal(await page.innerText('#task-comparison'), comparison);
+    assert.ok(await page.isDisabled('#task-undo'));
+    await page.click('#task-restore');
+    assert.equal(await page.getAttribute('#task-mode-manual', 'aria-pressed'), 'true');
+    await page.click('#task-undo');
+    assert.equal(await page.innerText('#task-comparison'), comparison);
+    await page.click('[data-model-view="adjacent"]');
+    await page.click('#task-tools');
+    assert.ok(await page.isDisabled('#share-delegation'));
+    assert.ok(await page.isVisible('#share-pending'));
+    await page.click('#archive-save');
+    const pending = (await workbookSheets(page))[1];
+    assert.match(pending, /Confirm roles for this form/);
+    assert.match(pending, /Separate examples only/);
+    await page.click('#export-report');
+    assert.match(await report.textContent(), /Confirm roles for this form/);
+    await page.reload();
+    await page.click('#scenario-tools');
+    await page.locator('#archive-list button').first().click();
+    assert.equal(await page.getAttribute('[data-model-view="adjacent"]', 'aria-pressed'), 'true');
+    await page.click('#task-confirm');
+    await page.click('#task-tools');
+    assert.ok(await page.isEnabled('#share-delegation'));
+    await page.uncheck('#include-delegation');
+    assert.equal((await workbookSheets(page)).length, 1);
+    await page.click('#export-report');
+    assert.equal(await report.count(), 0);
+    await page.close();
+
+    const recipient = await open(320);
+    await recipient.goto(link);
+    assert.ok(await recipient.isHidden('#task-comparison'));
+    assert.equal(await recipient.inputValue('#task-matter'), 'complaint');
+    assert.ok(await recipient.isVisible('#task-editor [data-issue="pause"]'));
+    assert.ok(await recipient.isVisible('#task-editor [data-issue="failed"]'));
+    assert.ok(await recipient.isVisible('#task-editor [data-issue="independence"]'));
+    for (const language of ['zh','fr','es','ko','ja','en']) {
+        await recipient.selectOption('#language-select', language);
+        await recipient.click('#task-tools');
+        assert.ok(!await recipient.isChecked('#share-delegation'));
+        assert.ok(await recipient.locator('#tools-dialog').evaluate(el => el.scrollWidth <= el.clientWidth));
+        await recipient.check('#share-delegation');
+        assert.equal(await recipient.inputValue('#share-link'), link);
+        await recipient.keyboard.press('Escape');
+    }
+    await recipient.click('#task-tools');
+    const single = await workbookSheets(recipient);
+    assert.match(single[1], /Verification failed/);
+    assert.doesNotMatch(single[1], /A · Manual/);
+    await recipient.close();
+}
+
 async function checkFallback() {
     const page = await open(320);
     await page.addInitScript(() => {
@@ -290,6 +379,7 @@ async function checkFallback() {
 }
 
 try {
+    await checkDelegation();
     await checkTools();
     await checkEstimates();
     await checkFallback();

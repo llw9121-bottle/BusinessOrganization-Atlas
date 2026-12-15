@@ -10,7 +10,7 @@ const fields = byId('calc-fields');
 const days = byId('calc-days');
 const trial = byId('canvas-apply').parentElement;
 const inspector = trial.parentElement;
-const drafts = new Map();
+let drafts = new Map();
 const labels = ['quantity', 'price', 'cost', 'rate'];
 const partnerKeys = ['owned', 'networked', 'mixed', 'open'];
 const contributionLabels = {
@@ -22,6 +22,13 @@ const contributionLabels = {
 let lastEdit = null;
 let active = 'transaction';
 let block = 'value';
+
+export function suspendCalculation() {
+    const saved = { drafts, active, lastEdit };
+    drafts = structuredClone(drafts);
+    lastEdit = null;
+    return () => { ({ drafts, active, lastEdit } = saved); };
+}
 
 function draft(key) {
     if (!drafts.has(key)) drafts.set(key, { ...examples[key].values, ...initialAssumptions(key) });
@@ -217,6 +224,7 @@ function syncPaymentFields() {
 }
 
 function positionChoice() {
+    byId('canvas-apply').textContent = t(panel.open ? 'Apply choice and calculation →' : 'Apply this choice in Bridge →');
     const inline = panel.open && ['revenue', 'partners'].includes(block);
     const host = inline ? byId('calc-choice') : trial;
     const label = byId('canvas-question-label');

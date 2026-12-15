@@ -5,33 +5,34 @@ import { openChapter } from "./navigation.js";
 import { canvasConnections, searchExample } from "../data/learning.js";
 import { escapeHtml } from "../core/html.js";
 import { applyStaticTranslations, t } from "../i18n/i18n.js";
-import { calculationSnapshot, initCalculation, restoreDraft, showCalculation } from './canvas-calculation.js';
+import { calculationSnapshot, initCalculation, restoreDraft, showCalculation, suspendCalculation } from './canvas-calculation.js';
 import { patternExamples } from '../data/canvas-math.js';
+import { renderCanvasLens } from './ai-lenses.js';
 
 let activeCanvasBlock = "value";
 let exampleActive = false;
 let revenueExample = null;
-const revenueChoices = { separate: 'recurring', catalog: 'transaction', platform: 'free_subsidy', licensing: 'outcome_sharing', ads: 'free_subsidy',
-    owned: 'transaction', mixed: 'transaction', networked: 'transaction', open: 'transaction' };
+let calculationKey = 'transaction';
+let choices = {};
+const revenueChoices = { separate: 'recurring', catalog: 'transaction', platform: 'free_subsidy', licensing: 'outcome_sharing', ads: 'free_subsidy' };
 const panel = document.getElementById('canvas-calc');
 const choice = document.getElementById('canvas-choice');
 
 function renderReason() {
     const [group] = canvasBlocks[activeCanvasBlock].suggestion;
     document.getElementById('canvas-reason').textContent = t(bridgeGroups[group].options[choice.value].insight);
-    const partner = activeCanvasBlock === 'partners';
-    showCalculation(activeCanvasBlock, partner ? choice.value : revenueExample || 'transaction');
+    if (activeCanvasBlock === 'revenue') calculationKey = revenueExample;
+    if (activeCanvasBlock === 'partners' && panel.open) calculationKey = choice.value;
+    showCalculation(activeCanvasBlock, activeCanvasBlock === 'partners' ? choice.value : calculationKey);
 }
 
 function updateCanvasBlock(blockKey) {
     const block = canvasBlocks[blockKey];
     const [group, suggestion] = block.suggestion;
-    let draft = blockKey === activeCanvasBlock && choice.value || suggestion;
-    if (blockKey === 'revenue' && revenueExample) draft = revenueChoices[revenueExample] || revenueExample;
-    if (panel.open && blockKey === 'partners' && Object.hasOwn(bridgeGroups.boundary.options, revenueExample)) draft = revenueExample;
+    if (blockKey === 'revenue') revenueExample ??= suggestion;
+    const draft = blockKey === 'revenue' ? revenueChoices[revenueExample] || revenueExample : choices[blockKey] ?? suggestion;
     activeCanvasBlock = blockKey;
-    if (panel.open && blockKey === 'partners') revenueExample = draft;
-    if (blockKey === 'revenue' && !revenueExample) revenueExample = draft;
+    renderCanvasLens(blockKey);
     document.getElementById('canvas-question-label').textContent = t(groupLabels[group]);
     choice.replaceChildren(...Object.entries(bridgeGroups[group].options).map(([key, option]) => new Option(t(option.label), key)));
     choice.value = draft;
@@ -68,10 +69,23 @@ export function renderCanvasView() {
     updateCanvasBlock(activeCanvasBlock);
 }
 
-export function setCanvasExample(active) {
-    exampleActive = active;
-    revenueExample = active ? 'ads' : null;
-    updateCanvasBlock(activeCanvasBlock);
+export function suspendCanvas(guided) {
+    const saved = { activeCanvasBlock, choices, revenueExample, calculationKey };
+    const sections = [panel, document.getElementById('calc-experiment'), document.getElementById('calc-more')].map(el => [el, el.open]);
+    const restore = suspendCalculation();
+    choices = guided ? {} : { ...choices };
+    exampleActive = guided;
+    if (guided) {
+        revenueExample = calculationKey = 'ads';
+        updateCanvasBlock('value');
+    } else renderCanvasView();
+    return () => {
+        exampleActive = false;
+        ({ activeCanvasBlock, choices, revenueExample, calculationKey } = saved);
+        restore();
+        for (const [el, expanded] of sections) el.open = expanded;
+        renderCanvasView();
+    };
 }
 
 export function openCanvasCalculation(pattern, focusTarget = '#canvas-calc summary') {
@@ -88,8 +102,10 @@ export function initCanvasView() {
         panel.open = Boolean(detail);
         if (!detail) return;
         restoreDraft(detail);
-        revenueExample = detail.key;
-        updateCanvasBlock(Object.hasOwn(bridgeGroups.boundary.options, detail.key) ? 'partners' : 'revenue');
+        const partner = Object.hasOwn(bridgeGroups.boundary.options, detail.key);
+        if (partner) choices.partners = detail.key;
+        else revenueExample = detail.key;
+        updateCanvasBlock(partner ? 'partners' : 'revenue');
         const experiment = document.getElementById('calc-experiment');
         experiment.open = !experiment.hidden;
         const { days, payment, delivery, prepaid } = detail.values;
@@ -97,11 +113,12 @@ export function initCanvasView() {
     });
     panel.addEventListener('toggle', () => {
         if (!panel.open) return;
-        if (activeCanvasBlock === 'partners') revenueExample = choice.value;
-        revenueExample ??= 'transaction';
+        if (activeCanvasBlock === 'partners') calculationKey = choice.value;
+        else revenueExample ??= 'transaction';
     });
     choice.addEventListener('change', () => {
-        if (activeCanvasBlock === 'revenue' || (panel.open && activeCanvasBlock === 'partners')) revenueExample = choice.value;
+        if (activeCanvasBlock === 'revenue') revenueExample = choice.value;
+        else choices[activeCanvasBlock] = choice.value;
         renderReason();
     });
     document.getElementById('canvas-apply').addEventListener('click', () => {
@@ -112,7 +129,7 @@ export function initCanvasView() {
             return;
         }
         const [group] = canvasBlocks[activeCanvasBlock].suggestion;
-        editBridgeChoice(group, choice.value, calculationSnapshot());
+        editBridgeChoice(group, choice.value, calculationSnapshot() ?? undefined);
         openChapter('bridge', document.querySelector(`[data-bridge-group="${group}"]`));
     });
     document.getElementById("canvas-connection-links").addEventListener("click", (event) => {

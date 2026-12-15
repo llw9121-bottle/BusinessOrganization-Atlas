@@ -3,12 +3,22 @@ import { routes } from "../data/routes.js";
 import { forces } from "../data/forces.js";
 import { forms } from "../data/forms.js";
 import { openChapter } from "./navigation.js";
+import { renderTransitionLenses } from './ai-lenses.js';
 import { applyStaticTranslations, labelSeparator, t } from "../i18n/i18n.js";
 import { escapeHtml } from "../core/html.js";
 
 let activeStage = "birth";
 let activeRoute = "personal-machine";
 let activeSignal = null;
+
+export function suspendTransitions() {
+    const stage = activeStage, route = activeRoute, signal = activeSignal;
+    return () => {
+        activeSignal = signal;
+        updateStage(stage);
+        updateRoute(route);
+    };
+}
 
 export function describeSignal({ key, high, balance, gap }) {
     const force = forces[key];
@@ -76,6 +86,7 @@ function updateRoute(routeKey) {
 export function renderTransitionsView() {
     updateStage(activeStage);
     updateRoute(activeRoute);
+    renderTransitionLenses();
 }
 
 export function initTransitionsView() {

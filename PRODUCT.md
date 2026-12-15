@@ -20,6 +20,8 @@ It connects the business model to the organizational form through a live scoring
 
 ## Operating Context
 
+Design AI interactions around transferable organizational decisions. Name the shared process, authority, handoff, outcome and exception before choosing an example. A quote, a service reply and a complaint are templates for external case handling, not separate products. Keep specific actions and escalation triggers in templates. Validate new workflows against at least two distinct cases; use the same approach for internal work without imposing customer terminology. AI delegation changes responsibilities, not the four business inputs or the fit score.
+
 Visitors explore ten views in one page: Bridge (the scoring instrument), Canvas, Patterns, Design epicenters, Cases, Atlas, Forms, Forces (the slider lab), Transitions, and About. The Cases view holds five real-world examples (IBM/Kyndryl, Amazon Marketplace, Apple App Store, Google, Procter & Gamble), each linking to an official source and a preloaded bridge preset.
 
 ## Capabilities and Constraints

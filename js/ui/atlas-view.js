@@ -1,15 +1,15 @@
 import { forms } from "../data/forms.js";
-import { forces } from "../data/forces.js";
 import { formLearning } from "../data/learning.js";
 import { applyStaticTranslations, t } from "../i18n/i18n.js";
 import { structureSvg } from "../core/html.js";
-import { loadPreset } from "./lab-view.js";
-import { showView } from "./navigation.js";
+import { locateForce } from './lab-view.js';
+import { renderMix } from './ai-lenses.js';
 
 let activeAtlasForm = "personal";
 
 function updateInspector(formKey) {
     activeAtlasForm = formKey;
+    renderMix(formKey);
     const form = forms[formKey];
     document.getElementById("inspector-number").textContent = `${form.number} · ${t(form.name)}`;
     document.getElementById("inspector-title").textContent = t(form.name);
@@ -28,6 +28,11 @@ function updateInspector(formKey) {
     applyStaticTranslations(document.getElementById("view-atlas"));
 }
 
+export function suspendAtlas() {
+    const key = activeAtlasForm;
+    return () => updateInspector(key);
+}
+
 export function renderAtlasView() {
     updateInspector(activeAtlasForm);
 }
@@ -39,9 +44,7 @@ export function initAtlasView() {
 
     document.querySelectorAll(".force-chip").forEach((button) => {
         button.addEventListener("click", () => {
-            const forceKey = button.dataset.force;
-            loadPreset(forces[forceKey].preset);
-            showView("forces");
+            locateForce(button.dataset.force);
         });
     });
 }

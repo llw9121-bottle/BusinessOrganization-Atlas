@@ -12,6 +12,7 @@ try {
     const block = key => page.click(`[data-canvas-block="${key}"]`);
     const field = key => page.locator(`#calc-${key}`);
     const result = () => page.innerText('#calc-result');
+    const equations = page.locator('#calc-contribution strong');
     const select = value => page.selectOption('#canvas-choice', value);
     await page.waitForSelector('#canvas-calc summary');
     assert.ok(await field('price').isHidden());
@@ -25,6 +26,7 @@ try {
     const change = () => page.innerText('#calc-change');
     assert.match(await result(), /每单能留下多少钱（单位边际贡献）/);
     assert.match(await result(), /¥100 − ¥60 = ¥40/);
+    assert.equal(await equations.count(), 1);
     assert.equal(await page.locator('#calc-result figure svg').count(), 2);
     assert.match(await page.innerText('#calc-split'), /¥60.*¥30.*¥10/s);
     await field('price').fill('90');
@@ -60,7 +62,20 @@ try {
     assert.ok(await page.isVisible('#view-canvas'));
     await page.click('#calc-reset');
     await block('revenue');
+    await select('outcome_sharing');
+    assert.match(await result(), /每个项目预计收入.*¥80,000 × 80% = ¥64,000/s);
+    assert.equal(await equations.last().innerText(), '¥64,000 − ¥40,000 = ¥24,000');
     await select('free_subsidy');
+    assert.equal(await caption('price'), '每位付费用户月费');
+    await field('price').fill('120');
+    await field('rate').fill('8');
+    assert.match(await result(), /平均每位用户带来的月收入（ARPU）.*每位用户平均能留下多少钱（单位边际贡献）/s);
+    assert.deepEqual(await equations.allInnerTexts(), ['¥120 × 8% = ¥9.6', '¥9.6 − ¥3 = ¥6.6']);
+    assert.match(await result(), /¥960,000.*¥450,000.*¥510,000/s);
+    await field('rate').fill('0');
+    assert.deepEqual(await equations.allInnerTexts(), ['¥120 × 0% = ¥0', '¥0 − ¥3 = ¥-3']);
+    assert.equal(await page.locator('#calc-contribution .calc-loss').count(), 1);
+    await page.click('#calc-reset');
     assert.match(await result(), /每位用户.*¥5 − ¥3 = ¥2/s);
     assert.equal(await caption('cost'), '每位用户每月成本（单位变动成本）');
     assert.match(await result(), /保本所需比例（盈亏平衡点）/);
@@ -100,8 +115,12 @@ try {
         ['boundary', 'customer', 'economics', 'value', 'view']);
     await page.fill('#archive-name', 'sample');
     await page.click('#archive-save');
-    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('organization-atlas-scenarios-v1'))[0]);
-    assert.deepEqual(Object.keys(saved).sort(), ['name', 'selection', 'view']);
+    const latest = () => page.evaluate(() => JSON.parse(localStorage.getItem('organization-atlas-scenarios-v1'))[0]);
+    assert.equal((await latest()).calculation.values.rate, 6);
+    await page.uncheck('#archive-estimate');
+    await page.fill('#archive-name', 'choices only');
+    await page.click('#archive-save');
+    assert.deepEqual(Object.keys(await latest()).sort(), ['name', 'selection', 'view']);
     await page.keyboard.press('Escape');
     assert.equal(await page.textContent('#bridge-primary'), form);
     await page.click('#bridge-undo');
@@ -144,6 +163,8 @@ try {
             await field('topShare').fill('60');
             assert.match(await trial(), /70,000.*-20,000/s);
         } else if (key === 'multi_sided') {
+            assert.match(await result(), /平台每单收入.*¥100 × 5% = ¥5/s);
+            assert.equal(await equations.last().innerText(), '¥5 − ¥3 = ¥2');
             await field('subsidy').fill('1');
             assert.match(await trial(), /-50,000/);
             assert.match(await page.innerText('#calc-experiment-result .calc-loss'), /-50,000/);
@@ -163,6 +184,8 @@ try {
             assert.match(await delta.innerText(), /原方案每月结余不变.*追加后每月结余：¥-50,000 → ¥0/s);
             await page.click('#tab-canvas');
         } else if (key === 'open') {
+            assert.match(await result(), /我方每次授权收入.*¥5,000 × 60% = ¥3,000/s);
+            assert.equal(await equations.last().innerText(), '¥3,000 − ¥500 = ¥2,500');
             await field('research').fill('100000');
             assert.match(await trial(), /25,000/);
         } else {

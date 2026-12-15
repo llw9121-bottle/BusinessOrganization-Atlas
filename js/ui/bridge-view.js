@@ -429,8 +429,9 @@ function setScenario(selection, remember = false, view = 'primary', calculation 
     updateBridge();
 }
 
-export function restoreScenario({ selection, view }) {
-    setScenario(selection, false, view);
+export function restoreScenario({ selection, view, calculation = null }) {
+    setScenario(selection, false, view, calculation);
+    document.dispatchEvent(new CustomEvent('atlas:restore-calculation', { detail: calculation }));
     modelRenderer.resetInspection();
 }
 
@@ -454,7 +455,7 @@ export function editBridgeChoice(group, value, calculation = null) {
 }
 
 export function initBridgeView() {
-    initScenarioTools(() => ({ result: currentResult, view: modelView, renderer: modelRenderer }), restoreScenario);
+    initScenarioTools(() => ({ result: currentResult, baseline: savedScenario, view: modelView, renderer: modelRenderer }), restoreScenario);
     const picker = document.getElementById("scenario-preset-select");
     for (const [key, preset] of Object.entries(bridgePresets)) {
         picker.add(new Option(preset.label, key));

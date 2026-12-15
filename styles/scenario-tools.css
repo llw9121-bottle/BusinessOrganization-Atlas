@@ -86,8 +86,10 @@ body:has(.presenting, #tools-dialog[open]) { overflow: hidden; }
 #export-report { color: var(--teal); border-color: var(--teal); }
 #export-report:hover { background: var(--paper); }
 .tool-row :disabled { opacity: .6; cursor: not-allowed; }
-#comparison-option { grid-column: -2 / -1; display: flex; gap: .5rem; align-items: center; min-height: 32px; font-size: .875rem; cursor: pointer; }
-#comparison-option input { flex: none; width: 1rem; height: 1rem; margin: 0; accent-color: var(--teal); }
+.tool-option { display: flex; gap: .5rem; align-items: center; min-height: 44px; font-size: .875rem; cursor: pointer; }
+.tool-option input { flex: none; width: 1rem; height: 1rem; margin: 0; accent-color: var(--teal); }
+.report-options { display: flex; gap: 0 1rem; flex-wrap: wrap; }
+#export-excel { grid-column: 1 / -1; }
 #archive-list { list-style: none; margin: 0; padding: 0; max-height: 14rem; overflow: auto; }
 #archive-list:not(:empty) { margin-top: .75rem; }
 #archive-list li { font-size: .875rem; border-top: 1px solid var(--line); }
@@ -99,7 +101,6 @@ body:has(.presenting, #tools-dialog[open]) { overflow: hidden; }
 #model-details[aria-expanded="true"] { background: var(--teal); color: var(--light); }
 @media (max-width: 500px) {
     .export-options { grid-template-columns: minmax(0, 1fr); }
-    #comparison-option { min-height: 44px; }
     #tools-dialog header, #tools-dialog section { padding-inline: 1rem; }
     .tool-row { flex-direction: column; align-items: stretch; }
     .tool-row input { font-size: 1rem; }
@@ -136,4 +137,15 @@ body:has(.presenting, #tools-dialog[open]) { overflow: hidden; }
     #scenario-report tr { display: table-row; }
     #scenario-report thead td { display: table-cell; }
     #scenario-report .compare-advice dl > div { padding: 1mm 0; font-size: 9pt; }
+    #scenario-report .report-estimate { font-size: 9pt; font-variant-numeric: tabular-nums; }
+    #scenario-report .report-estimate p { margin-top: 1mm; }
+    #scenario-report .calc-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5mm; margin: 2mm 0; padding: 0; border: 0; }
+    #scenario-report .calc-charts figure { text-align: start; margin: 0; font-size: 8.5pt; }
+    #scenario-report .calc-charts svg { height: 5mm; margin: 1mm 0; }
+    #scenario-report .calc-legend { print-color-adjust: exact; }
+    #scenario-report .compare-numbers strong { margin: 1mm 0; }
+    #scenario-report .compare-numbers span { display: inline; }
+    #scenario-report .compare-numbers span + span::before { content: ' · '; }
+    #scenario-report:has(.report-estimate) > section:not(.report-estimate) > figure :is(canvas,svg) { height: 47mm; }
+    #scenario-report:has(.report-estimate) h2 { margin-top: 2mm; padding-top: 1mm; }
 }

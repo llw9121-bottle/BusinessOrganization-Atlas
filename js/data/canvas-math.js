@@ -18,6 +18,13 @@ export const patternExamples = {
 
 const orders = ['Orders per month', 'Price per order', 'Cost per order'];
 const customers = ['Paying customers', 'Monthly fee', 'Monthly cost per customer'];
+export const unitIncomeLabels = {
+    free_subsidy: 'Average monthly revenue per user',
+    platform: 'Platform revenue per order',
+    licensing: 'Our revenue per license',
+    outcome_sharing: 'Expected revenue per project'
+};
+
 function example(title, fields, quantity, price, cost, fixed, rate, days = 0) {
     const values = { quantity, price, cost, fixed, days };
     if (rate !== undefined) values.rate = rate;
@@ -31,7 +38,7 @@ export const examples = {
     mixed: example('Mixed', orders, 1000, 100, 50, 28000),
     open: example('Open ecosystem', orders, 1000, 100, 65, 18000),
     recurring: example('Recurring service', customers, 500, 100, 20, 30000),
-    free_subsidy: example('FREE / cross-subsidy', ['All users', 'Monthly fee', 'Monthly cost per user', 'Paying share (%)'], 100000, 100, 3, 150000, 5),
+    free_subsidy: example('FREE / cross-subsidy', ['All users', 'Monthly fee per paying user', 'Monthly cost per user', 'Paying share (%)'], 100000, 100, 3, 150000, 5),
     outcome_sharing: example('Outcome and risk sharing', ['Projects per month', 'Fee on success', 'Cost per attempt', 'Success rate (%)'], 10, 80000, 40000, 150000, 80, 90),
     membership_mission: example('Member dues', ['Members', 'Monthly dues', 'Monthly cost per member'], 500, 50, 20, 10000),
     separate: example('Unbundled businesses', customers, 500, 100, 20, 25000),

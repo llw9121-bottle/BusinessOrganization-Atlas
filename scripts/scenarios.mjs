@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { bridgeGroups } from '../js/data/bridge.js';
 import { parseScenario, scenarioLink, readArchive } from '../js/data/scenarios.js';
+import { examples } from '../js/data/canvas-math.js';
+import { initialAssumptions } from '../js/data/canvas-experiments.js';
 
 const base = 'https://example.org/atlas/?private=1#forms';
 let count = 0;
@@ -27,6 +29,24 @@ for (const hash of ['#bridge', '#bridge?view=primary', valid + '&value=expertise
     assert.equal(parseScenario(hash), null);
 }
 const item = { ...parseScenario(valid), name: 'A' };
+for (const [key, example] of Object.entries(examples)) {
+    const calculation = { key, values: { ...example.values, ...initialAssumptions(key) } };
+    const record = { ...item, calculation };
+    assert.deepEqual(readArchive(JSON.stringify([record])), [record]);
+    assert.equal(new URL(scenarioLink(base, record)).hash, valid);
+    const link = new URL(scenarioLink(base, record, true));
+    assert.deepEqual(parseScenario(link.hash), { ...parseScenario(valid), calculation });
+    const prepaid = { ...calculation, values: { ...calculation.values, prepaid: true, days: 73 } };
+    const shared = new URL(scenarioLink(base, { ...item, calculation: prepaid }, true));
+    assert.equal(parseScenario(shared.hash).calculation.values.days, 0);
+    assert.equal(prepaid.values.days, 73);
+    const bad = { ...calculation, values: { ...calculation.values, price: -1 } };
+    assert.deepEqual(readArchive(JSON.stringify([{ ...item, calculation: bad }])), [item]);
+    assert.equal(parseScenario(valid + '&calc=' + encodeURIComponent(JSON.stringify(bad))), null);
+}
+assert.equal(parseScenario(valid + '&calc=broken'), null);
+assert.equal(parseScenario(valid + '&calc=null'), null);
+assert.equal(parseScenario(valid + '&calc=%7B%22key%22%3A%22constructor%22%7D'), null);
 assert.deepEqual(readArchive(JSON.stringify([item, null, {}, { ...item, view: 'oops' }])), [item]);
 assert.deepEqual(readArchive('not-json'), []);
 assert.deepEqual(readArchive('{}'), []);

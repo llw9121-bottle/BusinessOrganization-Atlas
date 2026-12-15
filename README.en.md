@@ -25,7 +25,7 @@ Prefer a walkthrough? Choose **Explore an example** to follow Google Search from
 
 ## Keep or share your work
 
-Open **Scenario tools** in the simulator to download the model as a PNG, print the report or save it as a PDF. Use the full-screen button next to the model to present it in a meeting.
+Open **Scenario tools** to download the model as a PNG, print or save a PDF, or download an Excel workbook. The business and organization report comes first. When present, assumptions are included by default in PDF, Excel and local saves. You can omit them. Links only include figures if you explicitly choose to share them.
 
 - **Come back later:** Refreshing clears the comparison baseline. Choose **Save scenario** to keep a copy in this browser. Clearing site data deletes saved scenarios.
 - **Invite a colleague:** Choose **Copy link**. Anyone with the link can see the four choices and the primary or alternative form you selected. It excludes saved names, your archive and the comparison baseline.

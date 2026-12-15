@@ -218,13 +218,17 @@ text-transform: uppercase;
 .canvas-calc .calc-loss, .compare-numbers .calc-loss, #calc-experiment-result.calc-loss { color: var(--accent-deep); font-weight: 600; }
 #calc-result p { color: var(--teal); }
 #calc-contribution {
-    display: flex;
+    display: grid;
+    grid-template-columns: fit-content(50%) minmax(0, 1fr);
     align-items: baseline;
-    flex-wrap: wrap;
-    gap: .25rem .7rem;
+    gap: .4rem .7rem;
     margin-bottom: .75rem;
 }
-#calc-contribution strong { font: 500 .94rem var(--mono); }
+#calc-contribution strong { font: 500 .94rem/1.5 var(--mono); }
+@media (max-width: 660px) {
+    #calc-contribution { grid-template-columns: minmax(0, 1fr); gap: .125rem; }
+    #calc-contribution strong + span { margin-top: .5rem; }
+}
 #calc-change {
     margin-top: .65rem;
     padding: .55rem .75rem;

@@ -25,7 +25,7 @@ Si una plataforma pasa a hacer internamente el trabajo de sus socios, ¿quién d
 
 ## Guarda y comparte
 
-Abre **Herramientas de escenario** para descargar el modelo en PNG, imprimir el informe o guardarlo como PDF. Para presentarlo en una reunión, pulsa el botón de pantalla completa junto al modelo.
+Abre **Herramientas de escenario** para descargar el modelo en PNG, imprimir el informe o exportarlo a PDF o Excel. El informe presenta primero el negocio y la organización. Si hay supuestos, se incluyen por defecto en PDF, Excel y las copias locales. Puedes omitirlos. Los enlaces solo incluyen las cifras si eliges compartirlas.
 
 - **Para volver más tarde:** al recargar se pierde la referencia de comparación. Pulsa **Guardar escenario** para conservar una copia en este navegador. Al borrar los datos del sitio también se borran los escenarios guardados.
 - **Para compartir:** pulsa **Copiar enlace**. Quien tenga el enlace verá las cuatro decisiones y la vista elegida, principal o alternativa. No verá los nombres guardados, tu archivo ni la referencia de comparación.

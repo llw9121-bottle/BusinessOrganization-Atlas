@@ -1,4 +1,4 @@
-import { calculate, examples, limits, questions, crossover, compareEdit } from '../data/canvas-math.js';
+import { calculate, examples, limits, questions, crossover, compareEdit, unitIncomeLabels } from '../data/canvas-math.js';
 import { canvasCharts } from './canvas-charts.js';
 import { initialAssumptions, cashTiming, experiments } from '../data/canvas-experiments.js';
 import { configureExperiment, updateExperiment, renderTiming } from './canvas-experiments.js';
@@ -67,6 +67,12 @@ export function describeInputs({ key, values }) {
         values.prepaid ? t('Customer pays in full at the start') : pair('Days to get paid', number(days))];
 }
 
+export function restoreDraft({ key, values }) {
+    active = key;
+    lastEdit = null;
+    for (const [field, value] of Object.entries(values)) setValue(field, value);
+}
+
 export function calculationSnapshot() {
     if (!panel.open || panel.querySelector('input:invalid') || !cashTiming(draft(active))) return null;
     return { key: active, values: { ...draft(active) } };
@@ -94,15 +100,19 @@ function partnerComparison(values) {
 }
 
 function contribution(values, result) {
-    const row = document.createElement('div');
-    row.id = 'calc-contribution';
-    const equation = document.createElement('strong');
-    const rate = values.rate === undefined ? '' : `${amount(values.price)} × ${number(values.rate)}% = `;
+    const steps = document.createElement('div');
+    steps.id = 'calc-contribution';
     const income = unitAmount(result.unitIncome);
-    equation.textContent = `${rate ? `${rate}${income} · ` : ''}${income} − ${amount(values.cost)} = ${unitAmount(result.unitContribution)}`;
+    if (values.rate !== undefined) {
+        const conversion = document.createElement('strong');
+        conversion.textContent = `${amount(values.price)} × ${number(values.rate)}% = ${income}`;
+        steps.append(caption(unitIncomeLabels[active], active === 'free_subsidy' ? 'ARPU' : null), conversion);
+    }
+    const equation = document.createElement('strong');
+    equation.textContent = `${income} − ${amount(values.cost)} = ${unitAmount(result.unitContribution)}`;
     equation.classList.toggle('calc-loss', result.unitContribution < 0);
-    row.append(caption(contributionLabels[active] || 'Left per order', 'unit contribution margin'), equation);
-    return row;
+    steps.append(caption(contributionLabels[active] || 'Left per order', 'unit contribution margin'), equation);
+    return steps;
 }
 
 function changeNote(values, result) {

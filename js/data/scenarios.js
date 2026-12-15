@@ -1,4 +1,6 @@
 import { bridgeGroups } from './bridge.js';
+import { examples } from './canvas-math.js';
+import { cashTiming, experiment, experiments, initialAssumptions } from './canvas-experiments.js';
 
 const groups = Object.keys(bridgeGroups);
 
@@ -14,19 +16,47 @@ function snapshot(selection, view) {
     return { selection: choices, view };
 }
 
-export function scenarioLink(base, scenario) {
+// Rebuild just the known inputs. Results and role assignments are always recalculated.
+function readCalculation(data) {
+    const key = data?.key;
+    if (typeof key !== 'string' || !Object.hasOwn(examples, key)) return null;
+    const values = { ...examples[key].values, ...initialAssumptions(key) };
+    for (const field of Object.keys(values)) {
+        const input = data.values?.[field];
+        if (field === 'prepaid') {
+            if (typeof input !== 'boolean') return null;
+        } else if (!Number.isFinite(input) || Number(input.toFixed(2)) !== input) return null;
+        values[field] = input;
+    }
+    if (!cashTiming(values) || (experiments[key] && !experiment(key, values))) return null;
+    return { key, values };
+}
+
+export function scenarioLink(base, scenario, includeCalculation = false) {
     const { selection, view } = snapshot(scenario.selection, scenario.view);
     const url = new URL(base);
     url.search = '';
-    url.hash = `bridge?${new URLSearchParams({ ...selection, view })}`;
+    const params = new URLSearchParams({ ...selection, view });
+    const calculation = includeCalculation && readCalculation(scenario.calculation);
+    if (calculation) {
+        // The previous payment term is a local draft when prepayment is selected.
+        if (calculation.values.prepaid) calculation.values.days = 0;
+        params.set('calc', JSON.stringify(calculation));
+    }
+    url.hash = `bridge?${params}`;
     return url.href;
 }
 
 export function parseScenario(hash) {
-    if (!hash.startsWith('#bridge?') || hash.length > 512) return null;
+    if (!hash.startsWith('#bridge?') || hash.length > 1536) return null;
     const params = new URLSearchParams(hash.slice('#bridge?'.length));
-    if ([...params].length !== groups.length + 1) return null;
-    return snapshot(Object.fromEntries(params), params.get('view'));
+    if ([...params].length !== groups.length + 1 + Number(params.has('calc'))) return null;
+    const scenario = snapshot(Object.fromEntries(params), params.get('view'));
+    if (!scenario || !params.has('calc')) return scenario;
+    try {
+        const calculation = readCalculation(JSON.parse(params.get('calc')));
+        return calculation ? { ...scenario, calculation } : null;
+    } catch { return null; }
 }
 
 export function readArchive(json) {
@@ -37,7 +67,10 @@ export function readArchive(json) {
     for (const record of records) {
         if (typeof record?.name !== 'string' || !record.name.trim() || record.name.length > 80) continue;
         const scenario = snapshot(record.selection, record.view);
-        if (scenario) valid.push({ ...scenario, name: record.name });
+        if (!scenario) continue;
+        const calculation = readCalculation(record.calculation);
+        if (calculation) scenario.calculation = calculation;
+        valid.push({ ...scenario, name: record.name });
     }
     return valid;
 }

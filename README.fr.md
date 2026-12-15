@@ -25,7 +25,7 @@ Vous préférez un parcours guidé ? Cliquez sur **Explorer un exemple** pour su
 
 ## Conserver et partager
 
-Ouvrez **Outils du scénario** pour télécharger le modèle en PNG, imprimer le rapport ou l’enregistrer en PDF. Pour une présentation en réunion, utilisez le bouton plein écran à côté du modèle.
+Ouvrez **Outils du scénario** pour télécharger le modèle en PNG, imprimer le rapport ou l’exporter en PDF ou Excel. Le rapport présente d’abord l’activité et l’organisation. Les hypothèses éventuelles sont incluses par défaut dans le PDF, le classeur Excel et les sauvegardes locales. Vous pouvez les exclure. Les liens ne contiennent les chiffres que si vous choisissez de les partager.
 
 - **Pour revenir plus tard :** la référence de comparaison disparaît quand vous actualisez la page. Cliquez sur **Enregistrer le scénario** pour en garder une copie dans ce navigateur. Effacer les données du site supprime les scénarios enregistrés.
 - **Pour partager :** cliquez sur **Copier le lien**. Toute personne qui dispose du lien peut voir vos quatre choix et la vue sélectionnée, principale ou alternative. Le lien ne contient ni les noms enregistrés, ni vos archives, ni la référence de comparaison.

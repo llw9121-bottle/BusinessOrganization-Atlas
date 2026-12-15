@@ -428,7 +428,11 @@
           <div class="export-options">
             <button type="button" class="studio-button" id="export-png"><img src="assets/vendor/lucide/image-down.svg" alt="">Download model PNG</button>
             <button type="button" class="studio-button" id="export-report"><img src="assets/vendor/lucide/printer.svg" alt="">Print / Save PDF</button>
-            <label id="comparison-option" hidden><input type="checkbox" id="include-comparison" checked>Include A/B comparison in report</label>
+            <button type="button" class="studio-button" id="export-excel"><img src="assets/vendor/lucide/archive.svg" alt="">Download Excel workbook</button>
+          </div>
+          <div class="report-options">
+            <label class="tool-option" id="comparison-option" hidden><input type="checkbox" id="include-comparison" checked>Include A/B comparison in report</label>
+            <label class="tool-option" id="estimate-option" hidden><input type="checkbox" id="include-estimate" checked>Include assumptions in PDF and Excel</label>
           </div>
           <p id="export-status" class="tool-status" role="status" data-no-translate></p>
         </section>
@@ -438,6 +442,7 @@
             <input type="url" id="share-link" readonly>
             <button type="button" class="studio-button" id="share-copy"><img src="assets/vendor/lucide/link.svg" alt="">Copy link</button>
           </div>
+          <label class="tool-option" hidden><input type="checkbox" id="share-estimate">Include assumptions visible to everyone with the link</label>
           <p id="share-status" class="tool-status" role="status" data-no-translate></p>
         </section>
         <section>
@@ -446,6 +451,7 @@
             <input id="archive-name" type="text" maxlength="80" autocomplete="off" aria-label="Scenario name" aria-describedby="tools-status" required>
             <button type="button" id="archive-save" class="studio-button"><img src="assets/vendor/lucide/archive.svg" alt="">Save scenario</button>
           </div>
+          <label class="tool-option" hidden><input type="checkbox" id="archive-estimate" checked>Save assumptions on this device</label>
           <p id="tools-status" class="tool-status" role="status" data-no-translate></p>
           <ul id="archive-list" data-no-translate></ul>
           <div hidden>
@@ -1382,7 +1388,7 @@
       </div>
 
       <div class="about-local-note">
-        <p>Canvas estimates do not affect organization scores. They are cleared on refresh and excluded from saved scenarios and shared links.</p>
+        <p>Assumptions do not affect organization scores. Save them locally to keep them. Links exclude them by default.</p>
         <p>Calculations run in your browser without an account. The comparison baseline is temporary. Saved scenarios stay in this browser.</p>
         <p>Anyone with a scenario link can see the four choices and the selected view, but not your saved names, archive, or comparison baseline.</p>
         <p>Your saved language takes priority. On GitHub Pages, the site otherwise uses your browser’s preferred language or English if it is not supported.</p>

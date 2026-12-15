@@ -1,7 +1,8 @@
 import { readArchive, scenarioLink } from '../data/scenarios.js';
 import { bridgePresets } from '../data/bridge.js';
 import { t } from '../i18n/i18n.js';
-import { buildReport, downloadModel, modelTitle } from './scenario-export.js';
+import { buildReport, downloadFile, downloadModel, modelTitle } from './scenario-export.js';
+import { scenarioWorkbook } from './scenario-workbook.js';
 
 const byId = id => document.getElementById(id);
 const stage = document.querySelector('.scenario-stage');
@@ -105,7 +106,7 @@ function initArchive(snapshot, restore) {
         for (const record of records) {
             const row = document.createElement('li');
             const label = document.createElement('span');
-            label.textContent = record.name;
+            label.textContent = record.calculation ? `${record.name} · ${t('Business assumptions')}` : record.name;
             row.append(label, action('Restore', 'restore-icon', record, () => {
                 dialog.close();
                 restore(record);
@@ -154,20 +155,42 @@ function initArchive(snapshot, restore) {
 export function initScenarioTools(current, restore) {
     initPresentation();
     const link = byId('share-link');
-    const snapshot = () => {
-        const { result, view } = current();
-        return { selection: result.selection, view };
+    const share = byId('share-estimate');
+    const archive = byId('archive-estimate');
+    const options = () => ({
+        compare: byId('include-comparison').checked && Boolean(document.querySelector('#scenario-comparison .scenario-matrix')),
+        includeNumbers: byId('include-estimate').checked
+    });
+    const refreshOptions = () => {
+        const { result, baseline } = current();
+        byId('estimate-option').hidden = !(result.calculation || (options().compare && baseline?.calculation));
     };
-    const loadArchive = initArchive(snapshot, restore);
+    const snapshot = include => {
+        const { result, view } = current();
+        const data = { selection: result.selection, view };
+        if (include && result.calculation) data.calculation = result.calculation;
+        return data;
+    };
+    const refreshLink = () => {
+        link.value = scenarioLink(location.href, snapshot(share.checked), share.checked);
+        status('share-status', '');
+    };
+    share.addEventListener('change', refreshLink);
+    byId('include-comparison').addEventListener('change', refreshOptions);
+    const loadArchive = initArchive(() => snapshot(archive.checked), restore);
     byId('scenario-tools').addEventListener('click', () => {
         const { result, renderer } = current();
         dialog.querySelectorAll('.tool-status').forEach(message => status(message.id, ''));
         byId('archive-name').removeAttribute('aria-invalid');
         byId('export-title').textContent = modelTitle(renderer);
         byId('comparison-option').hidden = !document.querySelector('#scenario-comparison .scenario-matrix');
-        link.value = scenarioLink(location.href, snapshot());
+        share.parentElement.hidden = archive.parentElement.hidden = !result.calculation;
+        share.checked = false;
+        refreshLink();
+        refreshOptions();
         byId('archive-name').value = `${t(bridgePresets[result.presetKey]?.label || 'Custom scenario')} · ${renderer.content.label}`.slice(0, 80);
         loadArchive();
+        archive.disabled = byId('archive-save').disabled;
         dialog.showModal();
     });
     byId('tools-close').addEventListener('click', () => dialog.close());
@@ -190,8 +213,13 @@ export function initScenarioTools(current, restore) {
         dialog.close();
         window.print();
     });
+    byId('export-excel').addEventListener('click', async () => {
+        status('export-status', '');
+        try { downloadFile(await scenarioWorkbook(current(), options()), 'business-organization.xlsx'); }
+        catch { status('export-status', 'Workbook export failed.', true); }
+    });
     window.addEventListener('beforeprint', () => {
-        if (!byId('view-bridge').hidden) buildReport(current(), byId('include-comparison').checked);
+        if (!byId('view-bridge').hidden) buildReport(current(), options());
     });
     window.addEventListener('afterprint', () => byId('scenario-report').replaceChildren());
 }

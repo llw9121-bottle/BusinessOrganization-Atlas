@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFile } from 'node:fs/promises';
+import { inflateRawSync } from 'node:zlib';
 import { modelPixels } from './model-pixels.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -68,6 +69,7 @@ async function checkTools() {
     assert.ok(before.equals(await canvas.screenshot()), 'Camera or highlight changed after fullscreen');
     assert.equal(await page.getAttribute('#model-roles button:nth-child(2)', 'aria-pressed'), 'true');
     await page.click('#scenario-tools');
+    for (const id of ['estimate-option', 'archive-estimate', 'share-estimate']) assert.ok(await page.isHidden('#' + id));
     const first = await png(page);
     await page.click('#tools-close');
     await page.click('#model-reset');
@@ -139,6 +141,108 @@ async function checkTools() {
     await page.close();
 }
 
+async function workbookSheets(page) {
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#export-excel')]);
+    const bytes = await readFile(await download.path());
+    const sheets = [];
+    // Read the local ZIP entries without adding an XLSX dependency to the browser tests.
+    let pos = 0;
+    while (bytes.readUInt32LE(pos) === 0x04034b50) {
+        const nameEnd = pos + 30 + bytes.readUInt16LE(pos + 26);
+        const name = bytes.toString('utf8', pos + 30, nameEnd);
+        const start = nameEnd + bytes.readUInt16LE(pos + 28);
+        pos = start + bytes.readUInt32LE(pos + 18);
+        if (name.startsWith('xl/worksheets/')) sheets.push(inflateRawSync(bytes.subarray(start, pos)).toString());
+    }
+    assert.match(sheets[0], /Scenario report.*Organizational form.*Key risk/s);
+    return sheets;
+}
+
+async function checkEstimates() {
+    const page = await open();
+    await page.goto(url + '?fallback=1#about');
+    await page.evaluate(() => { window.print = () => window.dispatchEvent(new Event('beforeprint')); });
+    const report = page.locator('#scenario-report');
+    const print = async () => {
+        await page.click('#export-report');
+        await page.emulateMedia({ media: 'print' });
+        assert.ok(await report.isVisible());
+    };
+    const finish = async () => {
+        await page.emulateMedia({ media: 'screen' });
+        await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    };
+    await page.click('#about-try-assumption');
+    await page.fill('#calc-subsidy', '1');
+    await page.click('#calc-more summary');
+    await page.fill('#calc-days', '73');
+    await page.check('#calc-prepaid');
+    await page.click('#canvas-apply');
+    const original = await page.innerText('#bridge-review');
+    await page.click('#scenario-tools');
+    assert.ok(await page.isChecked('#include-estimate'));
+    assert.ok(!(await page.isChecked('#share-estimate')));
+    await page.check('#share-estimate');
+    const hash = new URL(await page.inputValue('#share-link')).hash;
+    assert.match(hash, /&calc=/);
+    await page.click('#archive-save');
+    const single = await workbookSheets(page);
+    assert.equal(single.length, 2);
+    assert.match(single[1], /Platform revenue per order.*<f>ROUND\(B3\*B6\/100,6\)<\/f><v>5<\/v>.*unit contribution margin.*<f>ROUND\(B12-B4,6\)<\/f><v>2<\/v>/s);
+    assert.match(single[1], /Extra subsidy per order.*<f>[^<]+<\/f><v>-50000<\/v>/s);
+    await print();
+    assert.equal(await report.locator('.report-estimate figure svg').count(), 2);
+    assert.match(await report.innerText(), /Platform revenue per order: ¥5.*unit contribution margin: ¥2/s);
+    assert.match(await report.innerText(), /Key risk.*Extra subsidy per order.*-50,000.*Suggested lead/s);
+    await finish();
+    await page.click('#bridge-save');
+    await page.click('#tab-canvas');
+    await page.fill('#calc-subsidy', '0.5');
+    await page.click('#canvas-apply');
+    await page.click('#scenario-tools');
+    assert.doesNotMatch(await page.inputValue('#share-link'), /&calc=/);
+    const comparison = await workbookSheets(page);
+    assert.equal(comparison.length, 3);
+    assert.equal(comparison[1], single[1]);
+    assert.match(comparison[2], /Balance with extra subsidy.*<\/f><v>0<\/v>/s);
+    await print();
+    assert.equal(await report.locator('tbody tr:last-child .compare-numbers').count(), 2);
+    assert.match(await report.innerText(), /Extra subsidy per order.*¥1.*Extra subsidy per order.*¥0.5/s);
+    await finish();
+    assert.equal(await page.locator('.compare-numbers details[open]').count(), 0);
+    await page.click('#scenario-tools');
+    await page.uncheck('#include-estimate');
+    const plain = await workbookSheets(page);
+    assert.equal(plain.length, 1);
+    assert.doesNotMatch(plain[0], /subsidy per order|Suggested lead|50000|<f>/i);
+    await print();
+    assert.equal(await report.locator('tbody tr').count(), 7);
+    assert.equal(await report.locator('.report-estimate, .compare-numbers, .compare-calculation').count(), 0);
+    assert.doesNotMatch(await report.innerText(), /50,000|Extra subsidy per order/);
+    await finish();
+    await page.reload();
+    await page.click('#scenario-tools');
+    await page.locator('#archive-list button').first().click();
+    assert.equal(await page.innerText('#bridge-review'), original);
+    await page.click('#tab-canvas');
+    assert.equal(await page.inputValue('#calc-subsidy'), '1');
+    await page.uncheck('#calc-prepaid');
+    assert.equal(await page.inputValue('#calc-days'), '73');
+    await page.close();
+    const recipient = await open();
+    await recipient.goto(url + '?fallback=1' + hash);
+    await recipient.waitForSelector('#bridge-review');
+    assert.equal(await recipient.innerText('#bridge-review'), original);
+    await recipient.click('#tab-canvas');
+    assert.equal(await recipient.inputValue('#calc-subsidy'), '1');
+    await recipient.uncheck('#calc-prepaid');
+    assert.equal(await recipient.inputValue('#calc-days'), '0');
+    await recipient.fill('#calc-subsidy', '2');
+    await recipient.click('#tab-bridge');
+    assert.equal(await recipient.innerText('#bridge-review'), original);
+    await recipient.close();
+}
+
 async function checkFallback() {
     const page = await open(320);
     await page.addInitScript(() => {
@@ -187,6 +291,7 @@ async function checkFallback() {
 
 try {
     await checkTools();
+    await checkEstimates();
     await checkFallback();
     assert.deepEqual(errors, []);
     console.log(`Scenario tools passed in ${browser.version()}`);

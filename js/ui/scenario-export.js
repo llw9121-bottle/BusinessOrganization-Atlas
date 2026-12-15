@@ -1,4 +1,10 @@
-import { labelSeparator, t } from '../i18n/i18n.js';
+import { getLanguage, labelSeparator, t } from '../i18n/i18n.js';
+import { calculate, examples, unitIncomeLabels } from '../data/canvas-math.js';
+import { calculationLines, describeInputs } from './canvas-calculation.js';
+import { experimentSummary } from './canvas-experiments.js';
+import { canvasCharts } from './canvas-charts.js';
+import { followUp, reviewRoles } from '../data/canvas-review.js';
+import { organizationModels } from '../data/organization-models.js';
 import { ROLE_COLORS } from './organization-model-renderer.js';
 
 export function modelTitle(renderer) {
@@ -43,6 +49,10 @@ export async function downloadModel(renderer) {
     });
     const blob = await new Promise(resolve => frame.toBlob(resolve));
     if (!blob?.size) throw new Error('PNG encoding failed');
+    downloadFile(blob, filename);
+}
+
+export function downloadFile(blob, filename) {
     const link = document.createElement('a');
     link.download = filename;
     link.href = URL.createObjectURL(blob);
@@ -56,8 +66,49 @@ function element(tag, value) {
     return node;
 }
 
+function addEstimate(block, calculation, form, withInputs) {
+    const { key, values } = calculation;
+    const base = calculate(values);
+    const [, balance, ...timing] = calculationLines(calculation);
+    const amount = n => `¥${n.toLocaleString(getLanguage(), { maximumFractionDigits: 6 })}`;
+    const pair = (label, value) => t(label) + labelSeparator() + value;
+    const line = parts => block.append(element('p', parts.join(' · ')));
+    block.className = 'report-estimate';
+    if (withInputs) line(describeInputs(calculation));
+    line([pair('Monthly income', amount(base.income)), pair('Monthly costs', amount(base.expenses)), balance,
+        ...(unitIncomeLabels[key] ? [pair(unitIncomeLabels[key], amount(base.unitIncome))] : []),
+        pair('unit contribution margin', amount(base.unitContribution))]);
+    const charts = canvasCharts(values, base, examples[key].fields[0]);
+    charts.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+    block.append(charts);
+    if (withInputs) {
+        const trial = experimentSummary(key, values);
+        if (trial.length) line(trial.map(row => row.text));
+        line(timing);
+    }
+    const [lead, support] = reviewRoles[form].map(index => t(organizationModels[form].roles[index]));
+    line([pair('Suggested lead', lead), pair('Work with', support), t(followUp(calculation).action)]);
+}
+
+function reportComparison(includeNumbers) {
+    const copy = document.querySelector('#scenario-comparison .compare-details')?.cloneNode(true);
+    if (!copy) return null;
+    const row = copy.querySelector('.compare-numbers')?.closest('tr');
+    if (!includeNumbers) {
+        row?.remove();
+        copy.querySelector('.compare-calculation')?.remove();
+    } else if (row) {
+        row.parentElement.append(row);
+        for (const details of row.querySelectorAll('details')) {
+            details.replaceWith(element('strong', t('Business assumptions')), element('p',
+                [...details.querySelectorAll('span')].map(node => node.textContent).join(' · ')));
+        }
+    }
+    return copy;
+}
+
 // beforeprint is synchronous, so use the live canvas copy or a self-contained SVG.
-export function buildReport({ renderer, view }, compare) {
+export function buildReport({ renderer, view, result }, { compare, includeNumbers }) {
     const report = document.getElementById('scenario-report');
     const value = id => document.getElementById(id).textContent;
     const section = title => {
@@ -92,9 +143,11 @@ export function buildReport({ renderer, view }, compare) {
     figure.append(renderer.capture(), legend);
     model.append(figure, element('p', renderer.content.captions[renderer.lens]), element('p', value('bridge-power')));
     section('Key risk').append(element('p', value('bridge-risk')));
-    if (compare) {
-        const details = document.querySelector('#scenario-comparison .compare-details');
-        if (details) section('Your comparison').append(details.cloneNode(true));
+    const comparison = compare && reportComparison(includeNumbers);
+    if (includeNumbers && result.calculation) {
+        const [title] = calculationLines(result.calculation);
+        addEstimate(section(`${t('Monthly example (CNY)')} · ${title}`), result.calculation, result[view], !comparison);
     }
+    if (comparison) section('Your comparison').append(comparison);
     report.append(element('p', t('Interpretation, not a diagnosis.')));
 }

@@ -5,7 +5,7 @@ import { openChapter } from "./navigation.js";
 import { canvasConnections, searchExample } from "../data/learning.js";
 import { escapeHtml } from "../core/html.js";
 import { applyStaticTranslations, t } from "../i18n/i18n.js";
-import { calculationSnapshot, initCalculation, showCalculation } from './canvas-calculation.js';
+import { calculationSnapshot, initCalculation, restoreDraft, showCalculation } from './canvas-calculation.js';
 import { patternExamples } from '../data/canvas-math.js';
 
 let activeCanvasBlock = "value";
@@ -84,6 +84,17 @@ export function openCanvasCalculation(pattern, focusTarget = '#canvas-calc summa
 
 export function initCanvasView() {
     initCalculation();
+    document.addEventListener('atlas:restore-calculation', ({ detail }) => {
+        panel.open = Boolean(detail);
+        if (!detail) return;
+        restoreDraft(detail);
+        revenueExample = detail.key;
+        updateCanvasBlock(Object.hasOwn(bridgeGroups.boundary.options, detail.key) ? 'partners' : 'revenue');
+        const experiment = document.getElementById('calc-experiment');
+        experiment.open = !experiment.hidden;
+        const { days, payment, delivery, prepaid } = detail.values;
+        document.getElementById('calc-more').open = Boolean(days || payment || delivery || prepaid);
+    });
     panel.addEventListener('toggle', () => {
         if (!panel.open) return;
         if (activeCanvasBlock === 'partners') revenueExample = choice.value;

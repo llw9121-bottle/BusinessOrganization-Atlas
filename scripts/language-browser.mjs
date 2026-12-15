@@ -53,11 +53,28 @@ try {
         }));
         assert.equal(labels.length, 9);
         for (const [label, tab] of labels) assert.equal(label, tab);
+        const example = await page.innerText('.about-assumption');
+        if (lang !== 'en') assert.doesNotMatch(example, /Test a business assumption|Hold everything|Who should|Try the numbers/);
         for (const width of [1440, 390, 320]) {
             await page.setViewportSize({ width, height: 900 });
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${lang} ${width}`);
         }
     }
+    await page.selectOption('#language-select', 'zh');
+    assert.match(await page.innerText('.about-assumption'), /经营假设.*0.5 元.*亏损 5 万元.*组织推演/s);
+    const start = page.locator('#about-try-assumption');
+    await start.press('Enter');
+    assert.ok(await page.isVisible('#calc-subsidy'));
+    assert.ok(await page.locator('#calc-subsidy:focus').count());
+    assert.equal(await page.inputValue('#calc-subsidy'), '0.5');
+    await page.fill('#calc-subsidy', '1');
+    assert.match(await page.innerText('#calc-experiment-result'), /-50,000/);
+    await page.click('#canvas-apply');
+    assert.match(await page.innerText('#bridge-review'), /补贴超出/);
+    await page.locator('#tab-about').evaluate(tab => tab.click());
+    await start.click();
+    assert.equal(await page.inputValue('#calc-subsidy'), '1');
+    await page.locator('#tab-about').evaluate(tab => tab.click());
     for (const button of await page.locator('[data-about-target]').all()) {
         const target = await button.getAttribute('data-about-target');
         await button.click();

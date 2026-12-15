@@ -8,7 +8,7 @@ const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 
 const url = `http://127.0.0.1:${process.env.PORT || 8765}/`;
 const errors = [];
 async function open(width = 1440) {
-    const page = await browser.newPage({ viewport: { width, height: 950 }, reducedMotion: 'reduce' });
+    const page = await browser.newPage({ locale: 'en-US', viewport: { width, height: 950 }, reducedMotion: 'reduce' });
     page.setDefaultTimeout(15000);
     page.on('pageerror', e => errors.push(e.message));
     page.on('request', r => { if (/^https?:/.test(r.url()) && !r.url().startsWith(url)) errors.push(r.url()); });

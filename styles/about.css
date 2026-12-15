@@ -36,6 +36,19 @@ color: var(--ink-soft);
 font-size: 0.84rem;
 line-height: 1.5;
 }
+.about-assumption {
+display: flex;
+align-items: center;
+flex-wrap: wrap;
+gap: 1rem 2rem;
+margin-top: 1.5rem;
+padding-block: 1.2rem;
+border-block: 1px solid var(--line);
+}
+.about-assumption > div { flex: 1 1 34rem; min-width: 0; }
+.about-assumption h3 { font-size: 1.125rem; font-weight: 600; line-height: 1.4; letter-spacing: 0; text-wrap: balance; }
+.about-assumption p { margin-top: .4rem; font-size: 1rem; color: var(--ink-soft); line-height: 1.6; text-wrap: pretty; }
+.about-assumption button { max-width: 100%; }
 .about-layout {
 display: grid;
 grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);

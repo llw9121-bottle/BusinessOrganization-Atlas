@@ -13,7 +13,7 @@ const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 
 const errors = [];
 
 async function openBridge(options = {}, mode = "normal") {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, reducedMotion: 'reduce', ...options });
+    const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1440, height: 960 }, reducedMotion: 'reduce', ...options });
     page.setDefaultTimeout(6000);
     page.on("pageerror", error => errors.push(error.message));
     if (mode === "missing") await page.route("**/three.module.min.js", route => route.abort());

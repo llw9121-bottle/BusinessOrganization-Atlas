@@ -12,11 +12,15 @@ import { escapeHtml } from "../core/html.js";
 import { diagrams } from "../data/diagrams.js";
 import { organizationModels, modelDelta, unitRole } from "../data/organization-models.js";
 import { OrganizationModelRenderer } from "./organization-model-renderer.js";
+import { calculationLines, describeInputs } from './canvas-calculation.js';
+import { experimentSummary } from './canvas-experiments.js';
+import { renderReview, comparisonSummary } from './canvas-review.js';
 
 const bridgeGroupOrder = ["customer", "value", "economics", "boundary"];
 const bridgeMatchForms = ["personal", "programmed", "professional", "project", "divisional", "community"];
 export const groupLabels = { customer: "Who do you serve?", value: "What must you excel at?", economics: "How is the work funded?", boundary: "Where does the work happen?" };
 let currentResult = null;
+let canvasCalculation = null;
 let savedScenario = null;
 let previousScenario = null;
 let modelView = "primary";
@@ -134,12 +138,23 @@ function renderStructureResolution(ranked, presetKey) {
 
 const text = source => escapeHtml(t(source));
 
+function calculationCell({ calculation }) {
+    if (!calculation) return '–';
+    const [title, balance, ...timing] = calculationLines(calculation);
+    const trial = experimentSummary(calculation.key, calculation.values).map(({ text, loss }) =>
+        `<span${loss ? ' class="calc-loss"' : ''}>${escapeHtml(text)}</span>`).join('');
+    const lines = items => items.map(item => `<span>${escapeHtml(item)}</span>`).join('');
+    return `<div class="compare-numbers"><strong>${escapeHtml(title)}</strong>${lines([balance])}${trial}${lines(timing)}
+        <details><summary>${text('Business assumptions')}</summary>${lines(describeInputs(calculation))}</details></div>`;
+}
+
 function comparisonTable(a, b) {
     const rows = [
         ["Business model", s => {
             const choices = bridgeGroupOrder.map(group => text(bridgeGroups[group].options[s.selection[group]].label));
             return `<strong>${text(bridgePresets[s.presetKey]?.label || "Custom scenario")}</strong>${choices.join(' · ')}`;
         }],
+        ...(a.calculation || b.calculation ? [['Monthly example (CNY)', calculationCell]] : []),
         ["Organizational form", s => `<strong>${text(forms[s.primary].name)}</strong>${text("Also consider")}${labelSeparator()}${text(forms[s.adjacent].name)}`],
         ["Decision making", s => text(forms[s.primary].power)],
         ["Coordination mechanism", s => text(forms[s.primary].coordination)],
@@ -281,15 +296,17 @@ function renderScenarioComparison() {
     document.getElementById("bridge-compare").hidden = !savedScenario;
     document.getElementById("bridge-save").hidden = Boolean(savedScenario);
     const changes = savedScenario && bridgeGroupOrder.filter(group => savedScenario.selection[group] !== bridgeSelection[group]);
-    if (!changes?.length) {
+    const numbersChanged = savedScenario && JSON.stringify(savedScenario.calculation) !== JSON.stringify(canvasCalculation);
+    if (!changes?.length && !numbersChanged) {
         comparisonModels.forEach(renderer => renderer.dispose());
         comparisonModels = [];
         panel.innerHTML = savedScenario ? `<h3>${text('Your comparison')}</h3><p>${text('Saved. Change one choice to see what follows.')}</p>` : '';
         return;
     }
     renderModelPair(panel);
-    panel.querySelector('.compare-details').innerHTML = comparisonTable(savedScenario, currentResult) +
-        adjustmentAdvice(savedScenario, currentResult, changes);
+    panel.querySelector('.compare-details').innerHTML = (numbersChanged ? comparisonSummary(savedScenario, currentResult) : '') +
+        comparisonTable(savedScenario, currentResult) +
+        (changes.length ? adjustmentAdvice(savedScenario, currentResult, changes) : '');
 }
 
 function renderInspection() {
@@ -301,6 +318,7 @@ function renderInspection() {
     });
     modelRenderer ??= createInspector(document.querySelector("#view-bridge .scenario-figure"));
     renderInspector(modelRenderer, key);
+    renderReview(canvasCalculation, key);
     updatePresentationButton();
     const conclusion = t(formLearning[key].plain);
     document.getElementById("bridge-plain").textContent = conclusion;
@@ -369,6 +387,7 @@ export function updateBridge() {
         (strainsPrimary ? "Needs a combination" : calculated.spread <= 2 ? "Hybrid opportunity" : "Natural fit");
     const tensions = matchedBridgeTensions(activeBridgePreset, primary);
     currentResult = { primary, adjacent, presetKey: activeBridgePreset, selection: { ...bridgeSelection }, tension: tensions[0], summary: preset?.summary || profile.fit };
+    currentResult.calculation = canvasCalculation;
     document.getElementById("bridge-primary").textContent = t(forms[primary].name);
     document.getElementById("bridge-adjacent").textContent = t(forms[adjacent].name);
     document.getElementById("bridge-fit-state").textContent = preset ? `${t("Case interpretation")} · ${t(fitState)}` : t(fitState);
@@ -384,20 +403,27 @@ export function updateBridge() {
     document.getElementById("bridge-whatif-text").textContent = t(tensions[0].whatIf || profile.whatIf);
     renderInspection();
     renderChange();
+    if (canvasCalculation) {
+        const line = document.createElement('span');
+        line.className = 'bridge-calculation';
+        line.textContent = `${t('Monthly example (CNY)')} · ${calculationLines(canvasCalculation).join(' · ')}`;
+        document.getElementById('bridge-impact').append(line);
+    }
     renderScenarioComparison();
     applyStaticTranslations(document.getElementById("view-bridge"));
 }
 
 // Only direct edits create an undo step. Cases and lessons start a fresh scenario.
-function setScenario(selection, remember = false, view = 'primary') {
+function setScenario(selection, remember = false, view = 'primary', calculation = null) {
     document.getElementById('case-disclaimer').hidden = true;
     const changed = bridgeGroupOrder.some((group) => selection[group] !== bridgeSelection[group]);
-    if (remember && !changed) {
+    if (remember && !changed && JSON.stringify(calculation) === JSON.stringify(canvasCalculation)) {
         modelView = "primary";
         renderInspection();
         return;
     }
     previousScenario = remember ? currentResult : null;
+    canvasCalculation = calculation;
     modelView = view;
     Object.assign(bridgeSelection, selection);
     updateBridge();
@@ -423,8 +449,8 @@ export function applyBridgeSelection(selection) {
     setScenario(selection);
 }
 
-export function editBridgeChoice(group, value) {
-    setScenario({ ...bridgeSelection, [group]: value }, true);
+export function editBridgeChoice(group, value, calculation = null) {
+    setScenario({ ...bridgeSelection, [group]: value }, true, 'primary', calculation);
 }
 
 export function initBridgeView() {
@@ -480,7 +506,7 @@ export function initBridgeView() {
     });
     document.getElementById("bridge-reset").addEventListener("click", () => setScenario(bridgePresets.multi_sided.selection, true));
     document.getElementById("bridge-undo").addEventListener("click", () => {
-        setScenario(previousScenario.selection);
+        setScenario(previousScenario.selection, false, 'primary', previousScenario.calculation);
         document.querySelector('[data-model-view="primary"]').focus({ preventScroll: true });
     });
 }

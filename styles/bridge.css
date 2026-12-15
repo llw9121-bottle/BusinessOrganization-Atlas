@@ -249,6 +249,23 @@
 .scenario-action { margin-block: var(--space-4); padding-block: var(--space-4); border-block: 1px solid var(--line); }
 .scenario-action h4 { color: var(--teal); }
 .scenario-action p { color: var(--ink); font-weight: 500; }
+#bridge-review { margin-top: .85rem; overflow-wrap: anywhere; }
+#bridge-review :is(p, span) { font-size: .875rem; font-weight: 400; }
+#bridge-review span { display: inline-block; color: var(--muted); margin-inline-end: .8rem; }
+#bridge-review button {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--teal);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+    cursor: pointer;
+}
+#bridge-review button:is(:focus-visible, :hover) { color: var(--accent-deep); }
+.compare-calculation { margin-top: 1rem; font-size: .875rem; line-height: 1.6; font-variant-numeric: tabular-nums; }
+.compare-calculation strong { color: var(--teal); font-weight: 600; }
+.compare-calculation p { margin-top: .3rem; }
 #bridge-open-form, #bridge-open-forces { margin-top: var(--space-4); }
 #scenario-comparison { margin-top: var(--space-4); scroll-margin-top: 6rem; overflow-wrap: anywhere; }
 .compare-models { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
@@ -282,6 +299,11 @@
 .scenario-matrix tbody th { color: var(--muted); font-size: .8125rem; }
 .scenario-matrix strong { display: block; margin-bottom: .25rem; }
 .scenario-matrix .changed { background: var(--accent-soft); }
+.compare-numbers { font-variant-numeric: tabular-nums; line-height: 1.5; }
+.compare-numbers span { display: block; margin-top: .25rem; }
+.compare-numbers summary { min-height: 44px; padding-block: .7rem; color: var(--teal); font-weight: 600; }
+.compare-numbers summary:hover { text-decoration: underline; text-underline-offset: .2em; }
+.compare-numbers details span { color: var(--ink-soft); }
 .scenario-reasons { border-bottom: 1px solid var(--line-strong); }
 .scenario-reasons summary { padding-block: var(--space-4); cursor: pointer; color: var(--teal); font-weight: 500; }
 .scenario-analysis { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--space-6); padding-block: var(--space-4); }

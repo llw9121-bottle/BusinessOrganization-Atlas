@@ -2,6 +2,7 @@ import { businessModelPatterns } from "../data/patterns.js";
 import { applyStaticTranslations, t } from "../i18n/i18n.js";
 import { applyBridgePreset } from "./bridge-view.js";
 import { showView } from "./navigation.js";
+import { openCanvasCalculation } from './canvas-view.js';
 
 let activePattern = "unbundled";
 
@@ -26,6 +27,7 @@ export function renderPatternView() {
 }
 
 export function initPatternView() {
+    document.getElementById('pattern-canvas').addEventListener('click', () => openCanvasCalculation(activePattern));
     document.querySelectorAll("[data-pattern]").forEach((button) => {
         button.addEventListener("click", () => updatePattern(button.dataset.pattern));
     });

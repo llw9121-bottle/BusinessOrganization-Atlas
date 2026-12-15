@@ -15,7 +15,7 @@ const url = `http://127.0.0.1:${process.env.PORT || 8765}/`;
 const errors = [];
 
 async function open(view, width = 1440, fallback = false) {
-    const page = await browser.newPage({ viewport: { width, height: 920 }, reducedMotion: 'reduce' });
+    const page = await browser.newPage({ locale: 'en-US', viewport: { width, height: 920 }, reducedMotion: 'reduce' });
     page.setDefaultTimeout(5000);
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`${url}${fallback ? '?fallback=1' : ''}#${view}`);

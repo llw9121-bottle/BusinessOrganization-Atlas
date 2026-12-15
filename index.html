@@ -581,6 +581,7 @@
           <div class="scenario-action">
             <h4>A small experiment to try</h4>
             <p id="bridge-experiment"></p>
+            <div id="bridge-review" data-no-translate hidden></div>
           </div>
           <h4>Where it gets hard</h4>
           <p id="bridge-risk"></p>
@@ -687,6 +688,36 @@
               <strong>Revenue streams</strong>
             </button>
           </div>
+          <details id="canvas-calc" class="canvas-calc">
+            <summary><strong>Run the numbers</strong> <span id="calc-question"></span></summary>
+            <div class="calc-body">
+              <div id="calc-choice" class="canvas-trial" hidden></div>
+              <div class="calc-heading">
+                <span><strong id="calc-name"></strong> · <span>Monthly example (CNY)</span></span>
+                <button class="studio-button quiet" type="button" id="calc-reset"><img alt="" src="assets/vendor/lucide/rotate-ccw.svg">Reset example</button>
+              </div>
+              <div id="calc-fields" data-no-translate></div>
+              <details id="calc-experiment" hidden data-no-translate>
+                <summary></summary>
+                <div id="calc-experiment-fields"></div>
+                <div id="calc-experiment-result" role="status" aria-atomic="true"></div>
+              </details>
+              <div id="calc-result" role="status" aria-atomic="true" data-no-translate></div>
+              <details id="calc-more">
+                <summary>Calculation and payment timing</summary>
+                <p id="calc-formula" data-no-translate></p>
+                <div class="calc-timing-fields">
+                  <label><span>Days from start to delivery</span><input type="number" id="calc-delivery" min="0" max="3650" step="1" inputmode="numeric" required></label>
+                  <label><span>Days from start to paying costs</span><input type="number" id="calc-payment" min="0" max="3650" step="1" inputmode="numeric" required></label>
+                  <label><span id="calc-days-label" data-no-translate>Days to get paid</span><input type="number" id="calc-days" min="0" max="3650" step="1" inputmode="numeric" required></label>
+                </div>
+                <label class="calc-prepaid"><input type="checkbox" id="calc-prepaid"><span>Customer pays in full at the start</span></label>
+                <div id="calc-timeline" role="status" aria-atomic="true" data-no-translate></div>
+                <p id="calc-outstanding" role="status" data-no-translate></p>
+                <p>Payment terms start at delivery. At steady volume, the advance covers only variable costs. Unpaid bills are not an extra expense.</p>
+              </details>
+            </div>
+          </details>
           <div class="canvas-connections" aria-live="polite"><span class="studio-label">Connected blocks</span><p id="canvas-connection-copy"></p><div id="canvas-connection-links"></div></div>
           <div class="canvas-example" id="canvas-example" hidden><span class="studio-label">Google Search · In this block</span><p id="canvas-example-copy"></p></div>
         </div>
@@ -776,7 +807,10 @@
               <h3>Organization view</h3>
               <p id="pattern-org-lens">Often a Divisional Form or assembled hybrid: relationship units, project units, and a shared infrastructure platform.</p>
             </div>
-            <button class="pattern-action" id="pattern-bridge-action" type="button">See which organization fits →</button>
+            <div class="pattern-actions">
+              <button class="pattern-action" id="pattern-bridge-action" type="button">See which organization fits →</button>
+              <button class="studio-button quiet" id="pattern-canvas" type="button">Try the numbers in Canvas →</button>
+            </div>
           </div>
           <p class="pattern-example"><strong>Book examples:</strong> <span id="pattern-examples">Private banking and mobile telecommunications.</span></p>
         </article>
@@ -825,6 +859,7 @@
             </section>
           </div>
           <p class="design-question" id="design-epicenter-question">Which customer assumption are we treating as a fact, and how could a prototype challenge it?</p>
+          <button class="studio-button" id="design-canvas" type="button" hidden>Try the numbers in Canvas →</button>
         </article>
       </div>
 
@@ -1273,6 +1308,15 @@
         </section>
       </div>
 
+      <section class="about-assumption" aria-labelledby="about-assumption-title">
+        <div>
+          <h3 id="about-assumption-title">Test a business assumption: can we afford an extra ¥1 per order?</h3>
+          <p>Hold everything else constant. In the platform example, 100,000 orders a month leave ¥50,000. An extra ¥0.50 per order breaks even. At ¥1, the monthly loss is ¥50,000.</p>
+          <p>Who should set the subsidy limit? Who should check spending? Compare those roles in two organizational forms.</p>
+        </div>
+        <button id="about-try-assumption" type="button" class="studio-button">Try the numbers in Canvas →</button>
+      </section>
+
       <div class="about-layout">
         <section class="about-section" aria-labelledby="about-pages-title">
           <h2 id="about-pages-title">Choose by task</h2>
@@ -1285,7 +1329,7 @@
             <button class="about-page-link" type="button" data-about-target="canvas">
               <span>02 · Canvas</span>
               <strong>Learn the nine blocks</strong>
-              <p>Explore a block and apply one related choice to the simulator without changing the other three.</p>
+              <p>Test one assumption about price, volume or costs. Compare the monthly balance and the cash needed before customers pay.</p>
             </button>
             <button class="about-page-link" type="button" data-about-target="patterns">
               <span>03 · Patterns</span>
@@ -1338,6 +1382,7 @@
       </div>
 
       <div class="about-local-note">
+        <p>Canvas estimates do not affect organization scores. They are cleared on refresh and excluded from saved scenarios and shared links.</p>
         <p>Calculations run in your browser without an account. The comparison baseline is temporary. Saved scenarios stay in this browser.</p>
         <p>Anyone with a scenario link can see the four choices and the selected view, but not your saved names, archive, or comparison baseline.</p>
         <p>Your saved language takes priority. On GitHub Pages, the site otherwise uses your browser’s preferred language or English if it is not supported.</p>

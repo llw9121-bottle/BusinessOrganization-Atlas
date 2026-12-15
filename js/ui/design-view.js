@@ -1,10 +1,12 @@
 import { designEpicenters } from "../data/design-epicenters.js";
 import { applyStaticTranslations, t } from "../i18n/i18n.js";
+import { openCanvasCalculation } from './canvas-view.js';
 
 let activeDesignEpicenter = "customer";
 
 function updateDesignEpicenter(epicenterKey) {
     activeDesignEpicenter = epicenterKey;
+    document.getElementById('design-canvas').hidden = epicenterKey !== 'finance';
     const epicenter = designEpicenters[epicenterKey];
     document.getElementById("design-epicenter-title").textContent = t(epicenter.title);
     document.getElementById("design-epicenter-summary").textContent = t(epicenter.summary);
@@ -22,6 +24,7 @@ export function renderDesignView() {
 }
 
 export function initDesignView() {
+    document.getElementById('design-canvas').addEventListener('click', () => openCanvasCalculation());
     document.querySelectorAll("[data-design-epicenter]").forEach((button) => {
         button.addEventListener("click", () => updateDesignEpicenter(button.dataset.designEpicenter));
     });

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="An interactive atlas connecting business-model design, organizational forms, and the forces that shape how value logic meets coordination logic.">
   <title>Business × Organization Atlas</title>
@@ -572,6 +572,7 @@
               <button type="button" data-lens="structure" aria-pressed="true">Structure</button>
               <button type="button" data-lens="power" aria-pressed="false">Power</button>
               <button type="button" data-lens="collaboration" aria-pressed="false">Collaboration</button>
+              <button type="button" data-lens="human-ai" aria-pressed="false">Human + AI</button>
             </div>
             <div class="model-window">
               <div id="bridge-diagram" class="model-viewport"></div>
@@ -1338,7 +1339,7 @@
           <h2>Two views.<br>One design conversation.</h2>
         </div>
         <p>
-          Who are your customers, what do they need, who pays, and who does the work? Compare how different answers change who decides and how teams work together.
+          What do you promise customers, who pays, and who does the work? When AI takes on a task, who sets the rules, checks the result and answers for mistakes?
         </p>
       </div>
 
@@ -1355,10 +1356,19 @@
         </section>
         <section class="about-step">
           <span>03</span>
-          <h3>Keep or share the result</h3>
-          <p>Scenario tools let you save locally, copy a link, download a PNG of the model, or print the report and save it as a PDF.</p>
+          <h3>Compare two ways to delegate</h3>
+          <p>Keep the business and the task fixed. Compare approval for each case with AI acting within rules. Who can still stop the work?</p>
         </section>
       </div>
+
+      <section class="about-delegation" aria-labelledby="about-delegation-title">
+        <div>
+          <h3 id="about-delegation-title">AI can quote the list price. Can it offer a discount?</h3>
+          <p>A price list covers routine inquiries. An extra discount requires a human decision. If two tasks share a platform and it fails, who takes over each one?</p>
+          <p>Human + AI shows delegation and review alongside reporting lines. The outage only changes the diagram. It does not change anyone’s authority.</p>
+        </div>
+        <button type="button" class="studio-button" data-about-target="bridge">Explore responsibilities in Business → Org</button>
+      </section>
 
       <section class="about-assumption" aria-labelledby="about-assumption-title">
         <div>
@@ -1376,12 +1386,12 @@
             <button class="about-page-link" type="button" data-about-target="bridge">
               <span>01 · Business → Org</span>
               <strong>Connect a model to a form</strong>
-              <p>Compare the recommended form and an alternative through structure, decision rights, and collaboration. Find a small change to test.</p>
+              <p>Compare the suggested form and its alternative: structure, decision rights, teamwork and human–AI collaboration.</p>
             </button>
             <button class="about-page-link" type="button" data-about-target="canvas">
               <span>02 · Canvas</span>
               <strong>Learn the nine blocks</strong>
-              <p>Test one assumption about price, volume or costs. Compare the monthly balance and the cash needed before customers pay.</p>
+              <p>Where does AI change the customer promise or the work behind it? Test price or cost changes separately against monthly balance and cash needs.</p>
             </button>
             <button class="about-page-link" type="button" data-about-target="patterns">
               <span>03 · Patterns</span>
@@ -1401,22 +1411,22 @@
             <button class="about-page-link" type="button" data-about-target="atlas">
               <span>06 · Overview</span>
               <strong>Map organization forms</strong>
-              <p>Select the four fundamental forms or the three additional forms to see their structure, power, and signature risk.</p>
+              <p>Compare seven forms. When a shared AI rule conflicts with local judgment, which team has the final say?</p>
             </button>
             <button class="about-page-link" type="button" data-about-target="forms">
               <span>07 · Forms</span>
               <strong>Compare organizational forms</strong>
-              <p>Inspect one form or compare two side by side. Try a business scenario that fits the selected form.</p>
+              <p>Compare two forms side by side. Who decides exceptions, and who can still judge a case without AI?</p>
             </button>
             <button class="about-page-link" type="button" data-about-target="forces">
               <span>08 · Forces</span>
               <strong>Balance organizing forces</strong>
-              <p>Adjust seven sliders to see which forces need balancing. A related change path appears when the example meets the stated criteria.</p>
+              <p>Weigh seven forces. Giving a team authority over one exception is different from letting it rewrite the rule for everyone.</p>
             </button>
             <button class="about-page-link" type="button" data-about-target="transitions">
               <span>09 · Change paths</span>
               <strong>Explore how forms evolve</strong>
-              <p>Explore six stages and eight possible paths. Compare the conditions and trade-offs rather than assuming a fixed sequence.</p>
+              <p>Compare six stages and eight paths. What justifies expanding an AI pilot? That decision is separate from restarting a failed rule or choosing an AI setup.</p>
             </button>
           </div>
         </section>
@@ -1433,18 +1443,21 @@
         </aside>
       </div>
 
-      <div class="about-local-note">
-        <p>Assumptions do not affect organization scores. Save them locally to keep them. Links exclude them by default.</p>
-        <p>Calculations run in your browser without an account. The comparison baseline is temporary. Saved scenarios stay in this browser.</p>
-        <p>Anyone with a scenario link can see the four choices and the selected view, but not your saved names, archive, or comparison baseline.</p>
+      <section class="about-local-note" aria-labelledby="about-storage-title">
+        <h3 id="about-storage-title">Keep or share the result</h3>
+        <p>Previews are temporary. Applying one replaces the current business scenario and assignments. Exiting without applying restores your work.</p>
+        <p>Scenario tools save to this browser, without an account. You can include assumptions and both delegation plans. The business comparison baseline is temporary.</p>
+        <p>Links share four business choices and the selected form. Assumptions and the current delegation are optional and visible to anyone with the link. Neither baseline is shared.</p>
+        <p>PNG contains the model and legend. PDF and Excel can include the comparison, assumptions, responsibilities and risks.</p>
         <p>Your saved language takes priority. On GitHub Pages, the site otherwise uses your browser’s preferred language or English if it is not supported.</p>
-      </div>
+      </section>
 
       <footer>
         <div>
           <strong>Source and scope</strong><br>
           An interpretive, interactive overview of Henry Mintzberg, <em>Understanding Organizations...Finally!: Structure in Sevens</em> (Berrett-Koehler, 2023). The interface condenses chapters 2-21; it does not reproduce the book or substitute for it.
           <p class="source-addition">The business-model side of this atlas is informed by Alexander Osterwalder and Yves Pigneur, Business Model Generation (Wiley, 2010).</p>
+          <p class="source-addition">The AI scenarios are teaching examples developed for this atlas. They do not run real tasks or grant permissions. Neither delegation nor financial estimates affect the organization scores.</p>
         </div>
         <div>
           <strong>Business × Organization Atlas</strong><br>

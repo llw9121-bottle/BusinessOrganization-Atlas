@@ -402,7 +402,7 @@ text-transform: uppercase;
 }
 .force-strip-head span {
 color: var(--muted);
-font-size: 0.74rem;
+font-size: var(--type-micro);
 }
 .force-chips {
 display: grid;

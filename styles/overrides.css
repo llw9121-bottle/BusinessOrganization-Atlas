@@ -1,13 +1,3 @@
-/*
-Atlas drafting skin. Loaded last, so it wins over the view stylesheets.
-
-The visual world is structural engineering: drafting paper + hairline rules,
-line-weight depth instead of soft shadows, signal red (load / tension) and
-structural steel blue (member / fit) as the only accents, and a true monospace
-for labels and data. Corners are near-square; a 4px radius is the maximum.
-*/
-
-/* ---- Type scale ---- */
 :root {
 --font-size-base: 1rem;
 --type-micro: 0.75rem;
@@ -28,7 +18,6 @@ b {
 font-weight: 500;
 }
 
-/* ---- Micro-labels: drafting-style uppercase monospace tags ---- */
 .brand-copy span,
 .hero-stat span,
 .map-meta,
@@ -47,8 +36,6 @@ font-weight: 500;
 .lab-meta span,
 .lab-anchor strong,
 .bridge-fit-state,
-.bridge-meta-item span,
-.bridge-section-label,
 .bridge-link-row dt,
 .model-field span,
 .model-tension > span,
@@ -65,13 +52,11 @@ line-height: 1.25;
 letter-spacing: 0.08em;
 text-transform: uppercase;
 }
-/* Small content sub-headers keep the serif voice; they are prose, not tags. */
 .detail-block h3,
 .design-force h3,
 .pattern-story h3,
 .pattern-org-lens h3,
-.design-detail-body h3,
-.design-section-title {
+.design-detail-body h3 {
 font-family: var(--serif);
 font-size: 1.125rem;
 line-height: 1.3;
@@ -93,7 +78,6 @@ font-size: var(--type-micro);
 .nav-button,
 .secondary-form,
 .preset,
-.bridge-option,
 .case-link,
 .case-bridge-action,
 .pattern-action,
@@ -111,7 +95,6 @@ letter-spacing: 0;
 font-size: var(--type-body-sm);
 line-height: 1.3;
 }
-.bridge-preset-copy,
 .inspector-copy,
 .detail-block p,
 .force-control p,
@@ -172,8 +155,7 @@ line-height: 1.3;
 .bridge-reset {
 font-size: var(--type-caption);
 }
-.brand-copy strong,
-.bridge-meta-item strong {
+.brand-copy strong {
 font-size: var(--type-lead-lg);
 }
 .bridge-group legend {
@@ -201,7 +183,6 @@ font-size: 11px;
 letter-spacing: 0.06em;
 }
 
-/* ---- Responsive navigation ---- */
 @media (max-width: 620px) {
 .nav-button {
 font-size: var(--type-micro);
@@ -294,9 +275,6 @@ transition-duration: 0.01ms !important;
 }
 }
 
-/* =========================================================
-   Drafting skin
-   ========================================================= */
 [hidden] { display: none !important; }
 html { scroll-padding-top: 150px; }
 body { overflow-wrap: break-word; min-width: 0; }
@@ -308,7 +286,6 @@ button, a, select { -webkit-tap-highlight-color: transparent; }
 button, .studio-button { transition: background 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
 .shell { width: min(calc(100% - clamp(2rem, 6vw, 6rem)), var(--content)); }
 
-/* Masthead: drafting paper, a strong hairline rule instead of beige. */
 .masthead { background: rgba(231, 234, 238, 0.94); border-bottom-color: var(--line-strong); }
 .masthead-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1.5rem; padding-block: 1rem .6rem; min-height: 0; }
 .header-tools { display: contents; }
@@ -336,7 +313,6 @@ button, .studio-button { transition: background 160ms ease, color 160ms ease, bo
 .nav-button[aria-selected="true"] { color: var(--accent-deep); background: var(--accent-soft); font-weight: 500; }
 .nav-toggle { border-radius: var(--radius); border-color: var(--line-strong); }
 
-/* Buttons: square corners, hairline border, no soft glow. */
 .studio-label { display: block; font-size: .75rem; line-height: 1.5; font-weight: 500; color: var(--muted); letter-spacing: .015em; }
 .studio-button { display: inline-flex; justify-content: center; align-items: center; gap: .8rem; min-height: 44px; padding: .65rem 1.1rem; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); color: var(--ink); font-size: .875rem; font-weight: 500; cursor: pointer; text-decoration: none; text-align: center; line-height: 1.4; }
 .studio-button.primary { background: var(--accent); color: var(--light); border-color: var(--accent); box-shadow: 0 1px 0 rgba(18, 24, 31, 0.12); }
@@ -354,7 +330,6 @@ button, .studio-button { transition: background 160ms ease, color 160ms ease, bo
 .learning-path strong { display: block; font-size: .9375rem; font-weight: 500; }
 .learning-path small { display: block; font-size: .75rem; margin-top: .3rem; color: var(--muted); }
 .learning-path button > span:last-child { color: var(--accent); }
-.workspace-heading > p { max-width: 50ch; color: var(--ink-soft); font-size: .9375rem; line-height: 1.65; }
 .view-header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .75fr); gap: 3rem; align-items: end; padding-block: 2.75rem 1.75rem; border-bottom: 1px solid var(--line-strong); }
 .view-header h2 { max-width: 20ch; }
 .view-header p, .section-head p { font-size: 1rem; }
@@ -414,13 +389,11 @@ html[lang="zh-CN"] .view-header h2 { font-size: 3rem; }
 .section-head { padding-block: 1.75rem 1.25rem; }
 .section-head h2 { font-size: clamp(1.6rem, 2.8vw, 2.4rem); }
 
-/* Bridge: loads in, a structure out. */
-.preset-label, .bridge-section-label { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 500; }
-.preset, .bridge-option { border-color: var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); font-size: .875rem; padding: .6rem .85rem; min-height: 44px; }
-.preset:hover, .bridge-option:hover { background: var(--accent-soft); border-color: var(--accent); }
-.preset[aria-pressed="true"], .bridge-option[aria-pressed="true"] { color: var(--accent-deep); border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.preset-label { font-size: var(--type-micro); letter-spacing: .08em; text-transform: uppercase; font-weight: 500; }
+.preset { border-color: var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); font-size: var(--type-ui); padding: .6rem .85rem; min-height: 44px; }
+.preset:hover { background: var(--accent-soft); border-color: var(--accent); }
+.preset[aria-pressed="true"] { color: var(--accent-deep); border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
 
-/* Result panels: near-square, hairline + 1px line-weight depth. */
 .bridge-result, .canvas-inspector, .lab-result, .design-detail, .atlas-inspector { top: 144px; border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: var(--shadow-lift); overflow: hidden; }
 .diagram-reading { padding: .6rem 1.25rem 1rem; font-size: .8125rem; line-height: 1.5; color: var(--muted); background: var(--paper); }
 .bridge-link-row { grid-template-columns: 74px minmax(0,1fr); gap: .8rem; padding-block: .8rem; }
@@ -452,7 +425,6 @@ html[lang="zh-CN"] .view-header h2 { font-size: 3rem; }
 .lesson-steps button[aria-current] { background: var(--surface); color: var(--accent-deep); box-shadow: var(--shadow-lift); }
 .lesson-steps button:hover { background: var(--surface); }
 
-/* Canvas: a load-case specification table. */
 .canvas-learning-layout { gap: 2rem; }
 .canvas-zones { border: 0; gap: .3rem; }
 .canvas-zone { border: 0; padding: .6rem; border-radius: var(--radius-sm); font-size: .75rem; text-transform: uppercase; letter-spacing: 0; font-family: var(--mono); }
@@ -476,7 +448,6 @@ html[lang="zh-CN"] .view-header h2 { font-size: 3rem; }
 .canvas-inspector-body h3, .canvas-org-lens strong { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; font-family: var(--mono); }
 .canvas-org-lens { border-radius: var(--radius); }
 
-/* Atlas map: hairlines on drafting paper. */
 .map-panel { border-radius: var(--radius); background: var(--surface); }
 .map-panel::after { display: none; }
 .map-node, .secondary-form { border-radius: var(--radius-sm); }
@@ -490,7 +461,6 @@ summary { cursor: pointer; }
 .map-reading summary { color: var(--accent-deep); padding-block: .5rem; }
 .map-reading p { margin-top: .5rem; line-height: 1.6; }
 
-/* Blueprint dark inspectors: light hairlines and steel-blue structure. */
 .inspector-top { background: var(--dark); }
 .inspector-top .diagram-reading { background: transparent; color: #8a97a5; padding-inline: 0; }
 .inspector-top .structure-svg .mark-soft { fill: rgba(183, 196, 210, 0.12); stroke: #8ca3bb; }
@@ -533,8 +503,6 @@ summary { cursor: pointer; }
 .force-strip { border-radius: var(--radius); overflow: hidden; }
 .force-chip:hover { background: var(--accent-soft); }
 
-/* Forces lab: sliders as load controls, result as a gauge. */
-.lab-result-head { background: var(--dark); }
 #view-forces .lab-result > .lab-result-body:first-child { padding-top: 1.4rem; }
 .lab-result h3 { font-size: clamp(1.8rem, 3vw, 2.7rem); }
 .lab-meta { border: 0; gap: .65rem; background: transparent; }
@@ -550,7 +518,6 @@ summary { cursor: pointer; }
 .force-control-head label { font-size: 1rem; }
 .force-control p { font-size: .8125rem; margin-top: .4rem; }
 
-/* Cases: ledger entries on drafting paper. */
 .case-ledger { display: grid; gap: 1.25rem; border: 0; }
 .case-entry { border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
 .case-marker { padding: 1.5rem; background: var(--accent-soft); border: 0; }
@@ -564,12 +531,11 @@ summary { cursor: pointer; }
 .case-bridge-action, .about-cta { background: var(--accent); border-color: var(--accent); color: var(--light); }
 .pattern-story { border: 0; gap: 1.5rem; margin-top: 1.25rem; }
 .pattern-story section, .pattern-story section:nth-child(2), .pattern-story section:nth-child(3) { border: 0; background: var(--surface); border-radius: var(--radius); padding: 1.25rem; min-height: 0; box-shadow: var(--shadow); }
-.pattern-story h3, .pattern-org-lens h3, .design-detail-body h3, .design-section-title { text-transform: none; letter-spacing: 0; }
+.pattern-story h3, .pattern-org-lens h3, .design-detail-body h3 { text-transform: none; letter-spacing: 0; }
 .pattern-story p, .design-detail-body p { font-size: .9375rem; line-height: 1.65; }
 .design-process { gap: 1rem; }
 .design-step { border-radius: var(--radius); }
 
-/* Transitions: a stage rail drawn in lines, not colored pills. */
 .timeline { gap: .6rem; border: 0; padding-top: 1.2rem; }
 .timeline::before { display: block; top: 0; height: 2px; background: var(--teal); }
 .stage-button { background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 1rem; }
@@ -581,7 +547,6 @@ summary { cursor: pointer; }
 .transition-panel { border-radius: var(--radius); overflow: hidden; }
 .route-button { border-radius: var(--radius-sm); }
 
-/* About: a set of spec sheets. */
 .about-quickstart { border: 0; gap: 1rem; }
 .about-step, .about-step:nth-child(2), .about-step:nth-child(3) { border: 0; background: var(--surface); border-radius: var(--radius); padding: 1.4rem; min-height: 0; box-shadow: var(--shadow); }
 .about-page-grid { border: 0; gap: .75rem; }
@@ -646,7 +611,7 @@ summary { cursor: pointer; }
     .hero-stats { max-width: 230px; }
     .hero-stat { min-height: auto; }
     .section-head { grid-template-columns: 1fr; gap: 1rem; }
-    .bridge-option, .preset { font-size: .8125rem; }
+    .preset { font-size: var(--type-caption); }
     .bridge-link-row { grid-template-columns: 1fr; gap: .3rem; }
     .lesson-bar { gap: .75rem; padding: 1rem; }
     .lesson-steps { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .15rem; }

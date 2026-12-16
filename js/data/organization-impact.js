@@ -7,6 +7,8 @@ export const matters = {
     recovery: { name: 'Incidents and recovery', action: 'Issue a status update', event: 'Recovery checks fail', decision: 'Choose a remedy' }
 };
 
+export const delegationModes = { manual: 'Manual', draft: 'AI proposes', confirm: 'AI acts after approval', auto: 'AI acts within rules' };
+
 export const rights = {
     execute: 'Handle the case', approve: 'Approve commitments', rules: 'Set authority limits',
     review: 'Verify outcomes', exception: 'Decide exceptions', pause: 'Pause execution',

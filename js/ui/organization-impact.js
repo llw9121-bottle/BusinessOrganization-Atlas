@@ -1,5 +1,5 @@
 import { organizationModels } from '../data/organization-models.js';
-import { activeRights, compareTasks, copyTask, createDraft, createTaskHistory, dutyLabels, inspectTask, matters, rights, roleChanges } from '../data/organization-impact.js';
+import { activeRights, compareTasks, copyTask, createDraft, createTaskHistory, delegationModes as modes, dutyLabels, inspectTask, matters, rights, roleChanges } from '../data/organization-impact.js';
 import { forms } from '../data/forms.js';
 import { t, labelSeparator } from '../i18n/i18n.js';
 import { escapeHtml } from '../core/html.js';
@@ -7,7 +7,6 @@ import { ai } from '../i18n/ai-lenses.js';
 import { invalidateRuleDrill, startRuleDrill } from './ai-lenses.js';
 
 const text = key => escapeHtml(t(key));
-const modes = { manual: 'Manual', draft: 'AI proposes', confirm: 'AI acts after approval', auto: 'AI acts within rules' };
 const summaries = {
     manual: 'People prepare, approve and carry out each plan.',
     draft: 'AI proposes a plan. Who still has to check and approve it?',
@@ -144,7 +143,7 @@ export function createTaskEditor(renderer, onComparisonChange) {
             if (index === role) button.setAttribute('aria-describedby', 'task-delta');
             else button.removeAttribute('aria-describedby');
         });
-        const field = { structure: 'execute', power: 'owner', collaboration: 'exception' }[lens];
+        const field = { structure: 'execute', power: 'owner', collaboration: 'exception', 'human-ai': 'review' }[lens];
         const display = current || task.assignments[field];
         const delta = roleChanges(task, display, sameContext() ? baseline : undefined);
         const heading = current ? text(current) : text(rights[field]) + labelSeparator() + text(display || 'Unassigned');
@@ -181,6 +180,7 @@ export function createTaskEditor(renderer, onComparisonChange) {
         ).join('');
         paths.innerHTML = `<div class="task-routes">${routes}</div><div class="task-delta" id="task-delta"></div><button type="button" id="task-return">${text('Assign responsibilities')} ↓</button>`;
         orderPaths();
+        renderer.delegation = task;
         renderer.updateRole();
     }
 
@@ -305,6 +305,7 @@ export function createTaskEditor(renderer, onComparisonChange) {
         if (panel.hidden) return;
         panel.hidden = paths.hidden = true;
         renderer.onInspect = null;
+        renderer.delegation = null;
         roleButtons.forEach(button => button.removeAttribute('aria-describedby'));
         announcement.textContent = '';
         task = history = baseline = null;

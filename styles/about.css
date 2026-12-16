@@ -23,7 +23,7 @@ padding-right: 0;
 .about-step > span {
 color: var(--accent);
 font-family: var(--mono);
-font-size: 0.75rem;
+font-size: var(--type-micro);
 letter-spacing: 0.08em;
 }
 .about-step h3 {
@@ -36,7 +36,7 @@ color: var(--ink-soft);
 font-size: 0.84rem;
 line-height: 1.5;
 }
-.about-assumption {
+:is(.about-assumption, .about-delegation) {
 display: flex;
 align-items: center;
 flex-wrap: wrap;
@@ -45,10 +45,12 @@ margin-top: 1.5rem;
 padding-block: 1.2rem;
 border-block: 1px solid var(--line);
 }
-.about-assumption > div { flex: 1 1 34rem; min-width: 0; }
-.about-assumption h3 { font-size: 1.125rem; font-weight: 600; line-height: 1.4; letter-spacing: 0; text-wrap: balance; }
-.about-assumption p { margin-top: .4rem; font-size: 1rem; color: var(--ink-soft); line-height: 1.6; text-wrap: pretty; }
-.about-assumption button { max-width: 100%; }
+.about-delegation { margin-top: 0; border-block: 0; padding-bottom: 0; }
+:is(.about-assumption, .about-delegation) > div { flex: 1 1 34rem; min-width: 0; }
+:is(.about-assumption, .about-delegation) h3, .about-local-note h3 { font: 500 var(--type-lead-lg)/1.5 var(--serif); letter-spacing: 0; text-wrap: balance; }
+:is(.about-assumption, .about-delegation) p { max-width: 75ch; margin-top: .4rem; font-size: var(--type-body); color: var(--ink-soft); line-height: 1.6; text-wrap: pretty; }
+:is(.about-assumption, .about-delegation) button { max-width: 100%; }
+.about-local-note h3 { color: var(--ink); }
 .about-layout {
 display: grid;
 grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);
@@ -82,7 +84,7 @@ background: rgba(176, 42, 30, 0.06);
 .about-page-link span {
 color: var(--muted);
 font-family: var(--mono);
-font-size: 0.75rem;
+font-size: var(--type-micro);
 letter-spacing: 0.08em;
 }
 .about-page-link strong {
@@ -95,7 +97,7 @@ font-weight: 400;
 .about-page-link p {
 margin-top: 0.3rem;
 color: var(--ink-soft);
-font-size: 0.75rem;
+font-size: var(--type-micro);
 line-height: 1.42;
 }
 .about-page-link:nth-child(9) {
@@ -117,7 +119,7 @@ font-size: clamp(2rem, 3.5vw, 3rem);
 margin-top: 0.8rem;
 color: #aeb8c4;
 font-family: var(--serif);
-font-size: 1rem;
+font-size: var(--type-body);
 line-height: 1.48;
 }
 .about-note ul {
@@ -144,7 +146,7 @@ border: 1px solid rgba(255, 255, 255, 0.5);
 background: transparent;
 color: var(--light);
 cursor: pointer;
-font-size: 0.74rem;
+font-size: var(--type-ui);
 }
 .about-cta:hover {
 background: var(--light);
@@ -157,6 +159,6 @@ margin-top: 2rem;
 padding-top: 1rem;
 border-top: 1px solid var(--line);
 color: var(--muted);
-font-size: 0.875rem;
+font-size: var(--type-ui);
 line-height: 1.5;
 }

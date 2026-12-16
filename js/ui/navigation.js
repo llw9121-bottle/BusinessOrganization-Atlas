@@ -25,7 +25,7 @@ function setNavigationOpen(open, returnFocus = false) {
     }
 }
 
-export function closeNavigation(returnFocus = false) {
+function closeNavigation(returnFocus = false) {
     if (primaryNav.classList.contains("is-open")) {
         setNavigationOpen(false, returnFocus);
     }

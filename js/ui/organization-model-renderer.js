@@ -1,5 +1,6 @@
 import { organizationModels, projectUnit, unitRole } from "../data/organization-models.js";
 import { escapeHtml } from "../core/html.js";
+import { HumanAILens } from './human-ai.js';
 
 export const ROLE_COLORS = ["#b02a1e", "#1f5c8a", "#8a5a00"];
 const EDGE_COLOR = "#535b65";
@@ -128,7 +129,8 @@ export class OrganizationModelRenderer {
         return this.ray.intersectObjects(current, false)[0]?.object.userData.index ?? null;
     }
 
-    select(index) {
+    select(index, port = null) {
+        if (this.humanAI) this.humanAI.port = port;
         this.selected = index;
         this.activeRole = this.hovered = null;
         this.updateRole();
@@ -142,9 +144,11 @@ export class OrganizationModelRenderer {
     }
 
     bindControls() {
+        this.humanAI = new HumanAILens(this);
         const buttons = this.lenses.querySelectorAll('[data-lens]');
         buttons.forEach(button => button.addEventListener('click', () => {
             this.lens = button.dataset.lens;
+            if (this.lens !== 'human-ai') this.humanAI.reset();
             buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
             this.updateRole();
         }));
@@ -159,7 +163,6 @@ export class OrganizationModelRenderer {
             this.autoRotate = !this.autoRotate;
             const button = this.tools.querySelector('[data-model-action="rotate"]');
             button.setAttribute("aria-pressed", String(this.autoRotate));
-            this.tools.classList.toggle("is-rotating", this.autoRotate);
             this.requestDraw();
         });
         this.tools.querySelector('[data-model-action="in"]')?.addEventListener("click", () => this.setZoom(this.zoom + .12));
@@ -168,6 +171,7 @@ export class OrganizationModelRenderer {
         this.roles.querySelectorAll("[data-role-index]").forEach((button) => {
             button.addEventListener("click", () => {
                 const next = Number(button.dataset.roleIndex);
+                this.humanAI.port = null;
                 this.selected = this.hovered = null;
                 this.activeRole = this.activeRole === next ? null : next;
                 this.updateRole();
@@ -246,14 +250,15 @@ export class OrganizationModelRenderer {
 
     captureInspection() {
         const { lens, selected, activeRole, zoom, autoRotate } = this;
+        const { port, outage } = this.humanAI;
         const rotation = { ...this.rotation };
         return () => {
+            Object.assign(this.humanAI, { port, outage });
             Object.assign(this, { lens, selected, activeRole, autoRotate, hovered: null });
             this.lenses.querySelectorAll('[data-lens]').forEach(button => {
                 button.setAttribute('aria-pressed', String(button.dataset.lens === lens));
             });
             this.tools?.querySelector('[data-model-action="rotate"]')?.setAttribute('aria-pressed', String(autoRotate));
-            this.tools?.classList.toggle('is-rotating', autoRotate);
             this.setView(zoom, rotation);
             this.updateRole();
         };
@@ -261,6 +266,7 @@ export class OrganizationModelRenderer {
 
     resetInspection() {
         this.resetView();
+        this.humanAI.reset();
         this.lens = 'structure';
         this.lenses.querySelectorAll('[data-lens]').forEach(button => {
             button.setAttribute('aria-pressed', String(button.dataset.lens === this.lens));
@@ -273,7 +279,6 @@ export class OrganizationModelRenderer {
         this.setZoom(1);
         this.autoRotate = false;
         this.tools?.querySelector('[data-model-action="rotate"]')?.setAttribute("aria-pressed", "false");
-        this.tools?.classList.remove("is-rotating");
         this.applyRotation();
     }
 
@@ -327,21 +332,23 @@ export class OrganizationModelRenderer {
         this.caption.replaceChildren(title, ` · ${c.description[unitRole(i)]}`, list);
     }
 
-    linkStyle(a, b) {
+    linkStyle(a, b, lens) {
         const model = organizationModels[this.modelKey];
         const matches = ([x,y]) => (x === a && y === b) || (x === b && y === a);
         const { delta, highlight } = this.content;
         if (delta) return delta.links.some(matches) ? [highlight, 1] : [EDGE_COLOR, .55];
         const report = model.reporting.some(matches);
-        if (this.lens === 'collaboration') {
+        if (lens === 'human-ai') return [EDGE_COLOR, report ? .55 : 0];
+        if (lens === 'collaboration') {
             return report ? [EDGE_COLOR, .42] : [ROLE_COLORS[1], 1];
         }
         if (model.exchanges.some(matches)) return [EDGE_COLOR, 0];
-        if (this.lens === 'power') return [EDGE_COLOR, .28];
+        if (lens === 'power') return [EDGE_COLOR, .28];
         return [EDGE_COLOR, !report && model.reporting.length ? .45 : .85];
     }
 
     updateInspector(unit, role) {
+        this.humanAI.update(role, unit);
         const { roles, description, captions, fallbackCaption } = this.content;
         const model = organizationModels[this.modelKey];
         this.picker.value = this.selected ?? '';
@@ -361,21 +368,28 @@ export class OrganizationModelRenderer {
     }
 
     updateRole() {
-        const model = organizationModels[this.modelKey];
         const unit = this.hovered ?? this.selected;
         const role = unit === null ? this.activeRole : unitRole(unit);
         if (this.picker) this.updateInspector(unit, role);
+        this.paintRole(this.lens, unit, role);
+    }
+
+    paintRole(lens, unit, role) {
+        const model = organizationModels[this.modelKey];
         const { delta, highlight } = this.content;
         const marked = i => delta && (delta.changed.includes(i) || delta.exclusive.includes(i));
         const opacity = i => {
-            if (role === null) return this.lens === 'power' && !decision(i) ? .25 : 1;
+            if (role === null && lens === 'human-ai' && !this.humanAI.flow.manual) {
+                return this.humanAI.routes.some(route => route.unit === i && route.selected) ? 1 : .32;
+            }
+            if (role === null) return lens === 'power' && !decision(i) ? .25 : 1;
             if (i === unit || (unit === null && unitRole(i) === role)) return 1;
             if (decision(i)) return .68;
             return unitRole(i) === role ? .5 : .22;
         };
-        const decision = i => this.lens === 'power' && model.decisionRoles.includes(unitRole(i));
+        const decision = i => lens === 'power' && model.decisionRoles.includes(unitRole(i));
         for (const link of this.links.values()) {
-            const [color, strength] = this.linkStyle(link.a, link.b);
+            const [color, strength] = this.linkStyle(link.a, link.b, lens);
             link.strength = strength;
             link.line.material.color.set(color);
             link.line.material.opacity = link.weight * strength;
@@ -391,7 +405,7 @@ export class OrganizationModelRenderer {
             mesh.material.emissiveIntensity = i === unit ? .55 : decision(i) ? .38 : .22;
         });
         this.viewport.querySelectorAll('line').forEach(line => {
-            const [color, strength] = this.linkStyle(+line.dataset.a, +line.dataset.b);
+            const [color, strength] = this.linkStyle(+line.dataset.a, +line.dataset.b, lens);
             line.toggleAttribute('data-changed', Boolean(delta && strength === 1));
             line.setAttribute('stroke', color);
             line.setAttribute('opacity', strength);
@@ -409,8 +423,24 @@ export class OrganizationModelRenderer {
         this.requestDraw();
     }
 
+    get exportLens() {
+        // The interactive overlay can reference assignments excluded from a report.
+        return this.lens === 'human-ai' ? 'structure' : this.lens;
+    }
+
     capture() {
-        if (this.isFallback) return this.viewport.querySelector('svg').cloneNode(true);
+        if (this.lens === this.exportLens) return this.captureModel();
+        try {
+            this.paintRole(this.exportLens, null, null);
+            return this.captureModel();
+        } finally {
+            const unit = this.hovered ?? this.selected;
+            this.paintRole(this.lens, unit, unit === null ? this.activeRole : unitRole(unit));
+        }
+    }
+
+    captureModel() {
+        if (this.isFallback) return this.viewport.querySelector('svg:not(.ha-routes)').cloneNode(true);
         // Copy in the same frame: WebGL discards its drawing buffer after composition.
         if (this.morph) this.advance(1);
         this.renderer.render(this.scene, this.camera);
@@ -444,6 +474,7 @@ export class OrganizationModelRenderer {
         const changed = this.modelKey !== modelKey;
         this.content = content;
         this.modelKey = modelKey;
+        if (changed) this.humanAI?.reset();
         if (changed) this.activeRole = this.selected = this.hovered = null;
         this.picker?.replaceChildren(new Option(content.overview, ''),
             ...organizationModels[modelKey].positions.map((_, i) => new Option(this.unitName(i), i)));
@@ -548,6 +579,7 @@ export class OrganizationModelRenderer {
                 this.applyRotation();
             }
             this.renderer.render(this.scene, this.camera);
+            this.humanAI?.draw();
         });
     }
 

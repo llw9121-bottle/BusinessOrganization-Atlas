@@ -5,14 +5,25 @@ node_modules/
 *.log
 .env
 .env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.dev.vars
+.wrangler/
 .DS_Store
 Thumbs.db
 
-# Impeccable tooling: keep design.json + surface briefs, drop transient review artifacts.
-.impeccable/review/
-.impeccable/hook.cache.json
+# Impeccable local state
+/.impeccable/review/
+/.impeccable/audit/
+/.impeccable/shots/
+/.impeccable/hook.cache.json
+/.impeccable/hook.pending.json
+/.impeccable/config.local.json
 /.impeccable/detector-*.json
 
-# Local working copies from the Chinese copy review.
+# Local copy reviews
 /docs/zh-copy-index.md
 /docs/zh-copy-review.md

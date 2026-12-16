@@ -31,7 +31,28 @@ try {
         await page.close();
     }
     const page = await open('zh-CN');
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('DOM.enable');
+    await cdp.send('CSS.enable');
+    async function checkFonts(section) {
+        await page.locator(section).scrollIntoViewIfNeeded();
+        await page.evaluate(() => document.fonts.ready);
+        const { root } = await cdp.send('DOM.getDocument');
+        for (const [tag, weight] of [['h3', '500'], ['p', '400']]) {
+            const selector = `${section} ${tag}`;
+            const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector });
+            const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
+            assert.ok(fonts.length && fonts.every(font => font.isCustomFont), `${selector}: ${JSON.stringify(fonts)}`);
+            assert.equal(await page.locator(selector).first().evaluate(el => getComputedStyle(el).fontWeight), weight);
+        }
+    }
+    await checkFonts('.about-delegation');
     await page.selectOption('#language-select', 'en');
+    await page.locator('#tab-canvas').evaluate(tab => tab.click());
+    await page.click('#ai-canvas-mode button:last-child');
+    await checkFonts('#ai-canvas');
+    await page.locator('#tab-about').evaluate(tab => tab.click());
+    await cdp.detach();
     await page.reload();
     await verify(page, 'en');
     await page.evaluate(k => localStorage.removeItem(k), key);

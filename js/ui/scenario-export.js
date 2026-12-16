@@ -9,7 +9,7 @@ import { ROLE_COLORS } from './organization-model-renderer.js';
 import { delegationReport } from './organization-impact.js';
 
 export function modelTitle(renderer) {
-    const lens = renderer.lenses.querySelector('[aria-pressed="true"]').textContent;
+    const lens = renderer.lenses.querySelector(`[data-lens="${renderer.exportLens}"]`).textContent;
     return `${renderer.content.label} · ${lens}`;
 }
 
@@ -25,7 +25,7 @@ async function rasterize(svg) {
 export async function downloadModel(renderer) {
     const title = modelTitle(renderer);
     const { roles } = renderer.content;
-    const filename = `atlas-${renderer.modelKey}-${renderer.lens}.png`;
+    const filename = `atlas-${renderer.modelKey}-${renderer.exportLens}.png`;
     const capture = renderer.capture();
     const image = capture instanceof SVGElement ? await rasterize(capture) : capture;
     const frame = document.createElement('canvas');
@@ -142,7 +142,7 @@ export function buildReport({ renderer, view, result, delegation }, { compare, i
     const legend = document.createElement('figcaption');
     renderer.content.roles.forEach(role => legend.append(element('span', role)));
     figure.append(renderer.capture(), legend);
-    model.append(figure, element('p', renderer.content.captions[renderer.lens]), element('p', value('bridge-power')));
+    model.append(figure, element('p', renderer.content.captions[renderer.exportLens]), element('p', value('bridge-power')));
     section('Key risk').append(element('p', value('bridge-risk')));
     if (includeDelegation && delegation) {
         const { name, rows } = delegationReport(delegation);

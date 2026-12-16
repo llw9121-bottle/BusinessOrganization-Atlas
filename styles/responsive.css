@@ -173,7 +173,7 @@ font-weight: 400;
 grid-row: 2;
 align-self: center;
 color: var(--accent-deep);
-font-size: 0.7rem;
+font-size: var(--type-micro);
 text-align: right;
 }
 .timeline {

@@ -32,7 +32,8 @@ export function renderInspector(modelRenderer, formKey) {
         captions: {
             structure: t(formLearning[formKey].diagram),
             power: `${t("Decision makers")}${labelSeparator()}${modelData.decisionRoles.map(i => t(modelData.roles[i])).join(" · ")}${sentenceSeparator()}${t(form.power)}`,
-            collaboration: t(modelData.flow)
+            collaboration: t(modelData.flow),
+            'human-ai': t('These example tasks do not change reporting lines or headcount.')
         },
         fallbackCaption: t("2D fallback view")
     });

@@ -19,7 +19,6 @@ const EXPECTED_FONTS = [
     "archivo", "jetbrains-mono"
 ].map((name) => `assets/fonts/${name}.woff2`);
 
-// --- Entry document -----------------------------------------------------
 const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
 assert.equal(scripts.length, 1, "Expected exactly one script element.");
 const scriptAttributes = scripts[0][1];
@@ -43,7 +42,9 @@ const directives = Object.fromEntries(
         return [name, values.join(" ")];
     })
 );
-assert.equal(directives["default-src"], "'self'", "default-src must be 'self'.");
+assert.equal(directives["default-src"], "'none'");
+assert.equal(directives["worker-src"], "'none'");
+assert.equal(directives["frame-src"], "'none'");
 assert.equal(directives["script-src"], "'self'", "script-src must be 'self'.");
 assert.equal(directives["style-src"], "'self'", "style-src must be 'self'.");
 assert.equal(directives["font-src"], "'self'", "font-src must be 'self'.");
@@ -66,7 +67,6 @@ for (const library of ['three', 'lucide']) {
     assert.ok(statSync(resolve(projectRoot, `assets/vendor/${library}/LICENSE`)).size > 0);
 }
 
-// --- Fonts and stylesheet assets ---------------------------------------
 for (const fontPath of EXPECTED_FONTS) {
     const absolutePath = resolve(projectRoot, fontPath);
     assert.ok(existsSync(absolutePath), `Missing font: ${fontPath}`);
@@ -86,7 +86,6 @@ for (const stylesheet of stylesheetLinks) {
 }
 
 
-// --- JavaScript modules ------------------------------------------------
 function listJavaScriptFiles(directory) {
     const files = [];
     for (const entry of readdirSync(directory)) {
@@ -157,10 +156,10 @@ function visitModule(file) {
     importStack.pop();
     visitState.set(file, "done");
 }
-for (const file of jsFiles) visitModule(file);
+visitModule(resolve(projectRoot, 'js/app.js'));
+for (const file of jsFiles) assert.ok(visitState.has(file), `Unreachable module: ${relative(projectRoot, file)}`);
 
 
-// --- Palette contrast --------------------------------------------------
 const tokensCss = readFileSync(resolve(projectRoot, "styles/tokens.css"), "utf8");
 const palette = Object.fromEntries(
     [...tokensCss.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6})\s*;/gi)].map((match) => [match[1], match[2]])
@@ -189,7 +188,6 @@ for (const foreground of ["ink", "ink-soft", "muted", "accent", "accent-deep", "
     }
 }
 
-// --- Links and element IDs --------------------------------------------
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
 const duplicateIds = ids.filter((id, index) => ids.indexOf(id) !== index);
 assert.deepEqual([...new Set(duplicateIds)], [], "Element IDs must be unique.");
@@ -228,7 +226,6 @@ for (const file of jsFiles) {
     }
 }
 
-// --- Data integrity ----------------------------------------------------
 const dataUrl = (name) => pathToFileURL(resolve(projectRoot, "js/data", name)).href;
 const { forms } = await import(dataUrl("forms.js"));
 const { modelProfiles } = await import(dataUrl("model-profiles.js"));
@@ -406,7 +403,6 @@ for (const [blockKey, block] of Object.entries(canvasBlocks)) {
 }
 assert.ok(Object.keys(designEpicenters).length > 0, "Expected at least one design epicenter.");
 
-// --- Markup-to-data foreign keys --------------------------------------
 const markupValues = (attribute) =>
     [...html.matchAll(new RegExp(`\\b${attribute}="([^"]+)"`, "g"))].map((match) => match[1]);
 
@@ -460,7 +456,6 @@ for (const group of groupKeys) {
     assert.deepEqual(options, Object.keys(bridgeGroups[group].options), `Unexpected choices for ${group}`);
 }
 
-// --- Locales and documentation ----------------------------------------
 const expectedLocales = ["en", "zh", "ja", "ko", "es", "fr"];
 for (const locale of expectedLocales) {
     assert.ok(translations[locale]?.strings, `Missing translation locale: ${locale}`);

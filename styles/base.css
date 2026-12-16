@@ -8,7 +8,6 @@ body {
 margin: 0;
 min-width: 320px;
 background-color: var(--paper);
-/* Drafting grid: faint 28px squares behind the panels, not a network asset. */
 background-image:
     repeating-linear-gradient(90deg, rgba(18, 24, 31, 0.03) 0, rgba(18, 24, 31, 0.03) 1px, transparent 1px, transparent 28px),
     repeating-linear-gradient(0deg, rgba(18, 24, 31, 0.03) 0, rgba(18, 24, 31, 0.03) 1px, transparent 1px, transparent 28px);

@@ -66,8 +66,7 @@ border-right: 1px solid var(--line);
 border-right: 0;
 background: rgba(31, 92, 138, 0.06);
 }
-.design-detail-body h3,
-.design-section-title {
+.design-detail-body h3 {
 color: var(--accent-deep);
 font-family: var(--mono);
 font-size: 0.75rem;

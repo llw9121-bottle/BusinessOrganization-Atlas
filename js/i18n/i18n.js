@@ -12,12 +12,8 @@ export function getLanguage() {
     return currentLanguage;
 }
 
-export function isSupportedLanguage(languageCode) {
-    return Boolean(translations[languageCode]);
-}
-
 export function setLanguageCode(languageCode) {
-    currentLanguage = isSupportedLanguage(languageCode) ? languageCode : defaultLanguage;
+    currentLanguage = Object.hasOwn(translations, languageCode) ? languageCode : defaultLanguage;
     return currentLanguage;
 }
 

@@ -128,10 +128,6 @@ vector-effect: non-scaling-stroke;
 fill: var(--accent);
 stroke: none;
 }
-.structure-svg .mark-core {
-fill: var(--dark);
-stroke: none;
-}
 .structure-svg .mark-soft {
 fill: var(--paper-deep);
 stroke: var(--line-strong);
@@ -160,9 +156,6 @@ stroke: rgba(255, 255, 255, 0.18);
 .inspector-diagram .structure-svg .mark-soft {
 fill: rgba(255, 255, 255, 0.08);
 stroke: rgba(255, 255, 255, 0.35);
-}
-.inspector-diagram .structure-svg .mark-core {
-fill: #c6d3e0;
 }
 .inspector-diagram .structure-svg .mark-fill {
 fill: #b02a1e;

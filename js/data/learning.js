@@ -1,4 +1,3 @@
-// Plain-language companions to the source framework, not additional diagnoses.
 export const formLearning = {
     personal: { plain: "One leader connects the work", diagram: "The central node is the chief; the spokes show direct supervision." },
     programmed: { plain: "Consistent work, coordinated through standards", diagram: "The boxes are roles or units; the branches show a chain of authority." },
@@ -21,8 +20,6 @@ export const canvasConnections = {
     cost: { related: ["activities", "resources", "revenue"], explanation: "Costs follow the work and capabilities you choose; revenue must sustain the system they create." }
 };
 
-// A single example follows the learner across views. These are illustrative
-// interpretations of the case already documented in the Cases section.
 export const searchExample = {
     segments: "Search users seek information; advertisers pay to reach people expressing relevant intent.",
     value: "Users find useful information; advertisers reach potential customers at a relevant moment.",

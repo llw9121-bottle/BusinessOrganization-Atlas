@@ -69,8 +69,6 @@ font-size: 0.75rem;
 min-height: 2.7em;
 margin-top: 0.16rem;
 color: var(--muted);
-font-size: 0.7rem;
-line-height: 1.35;
 }
 input[type="range"] {
 width: 100%;
@@ -172,7 +170,6 @@ font-size: 0.77rem;
 line-height: 1.5;
 }
 
-/* The reset button block sits flush against the result body. */
 #view-forces .lab-result-body {
 padding-top: 0;
 }

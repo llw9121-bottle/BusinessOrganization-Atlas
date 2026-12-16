@@ -1,7 +1,7 @@
 /*
 Typography is licensed under the SIL Open Font License 1.1.
   Inter: Copyright 2020 The Inter Project Authors.
-Noto Sans SC: Copyright 2014-2021 Adobe, Reserved Font Name "Source".
+  Noto Sans SC: Copyright 2014-2021 Adobe, Reserved Font Name "Source".
   Noto Sans JP: Copyright 2014-2021 Adobe, Reserved Font Name "Source".
   Noto Sans KR: Copyright 2014-2021 Adobe, Reserved Font Name "Source".
   Archivo: Copyright 2019 The Archivo Project Authors.
@@ -11,7 +11,7 @@ Full attribution and license: assets/fonts/FONT-LICENSES.txt
 @font-face {
 font-family: "Inter";
 font-style: normal;
-font-weight: 400 500;
+font-weight: 400 600;
 font-display: swap;
 src: url("../assets/fonts/inter.woff2") format("woff2");
 }
@@ -19,7 +19,7 @@ src: url("../assets/fonts/inter.woff2") format("woff2");
 @font-face {
 font-family: "Noto Sans SC";
 font-style: normal;
-font-weight: 400 500;
+font-weight: 400 600;
 font-display: swap;
 src: url("../assets/fonts/noto-sans-sc.woff2") format("woff2");
 }
@@ -27,7 +27,7 @@ src: url("../assets/fonts/noto-sans-sc.woff2") format("woff2");
 @font-face {
 font-family: "Noto Sans SC B";
 font-style: normal;
-font-weight: 400 500;
+font-weight: 400 600;
 font-display: swap;
 src: url("../assets/fonts/noto-sans-sc-b.woff2") format("woff2");
 }

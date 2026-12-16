@@ -5,7 +5,7 @@ gap: 2rem;
 padding-block: 1.5rem 2.6rem;
 border-top: 1px solid var(--line);
 color: var(--muted);
-font-size: 0.7rem;
+font-size: var(--type-caption);
 line-height: 1.55;
 }
 footer strong {

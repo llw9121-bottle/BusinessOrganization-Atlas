@@ -24,6 +24,6 @@ Thumbs.db
 /.impeccable/config.local.json
 /.impeccable/detector-*.json
 
-# Local copy reviews
-/docs/zh-copy-index.md
-/docs/zh-copy-review.md
+# Local project documentation
+/docs/
+/ROADMAP.md
